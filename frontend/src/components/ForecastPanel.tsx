@@ -126,8 +126,10 @@ export function ForecastPanel({ commitments, transactions, nameFor, formatAmount
         </fieldset>
       )}
       <p aria-label="Estimated annual savings" aria-live="polite"><strong>{formatAmount(savings)}</strong> estimated annual savings if selected commitments stop.</p>
-      <CashBufferPlanner entries={forecast.entries} nameFor={nameFor} formatAmount={formatAmount} reportedFor={reportedFor} />
-      <ReminderPanel entries={forecast.entries} today={today} nameFor={nameFor} formatAmount={formatAmount} reportedFor={reportedFor} />
+      <div className="fp-planning-grid">
+        <CashBufferPlanner entries={forecast.entries} nameFor={nameFor} formatAmount={formatAmount} reportedFor={reportedFor} />
+        <ReminderPanel entries={forecast.entries} today={today} nameFor={nameFor} formatAmount={formatAmount} reportedFor={reportedFor} />
+      </div>
     </section>
   )
 }

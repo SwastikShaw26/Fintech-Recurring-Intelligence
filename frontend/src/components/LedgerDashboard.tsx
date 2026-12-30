@@ -1,3 +1,4 @@
+import { Bell, CalendarDays, RefreshCw, ShieldCheck } from 'lucide-react'
 import type { commitmentCards, ledgerKpis, linkedDebits, LedgerRow } from './ledgerViewModel'
 import { ledgerMoney } from './ledgerViewModel'
 import './LedgerDashboard.css'
@@ -5,18 +6,33 @@ import './LedgerDashboard.css'
 type State = { loading: boolean; error: boolean }
 const dateLabel = new Intl.DateTimeFormat('en-IN', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' })
 
+function kpiIcon(label: string) {
+  if (label.includes('Observed')) return { icon: RefreshCw, className: 'kpi-icon kpi-icon--positive' }
+  if (label.includes('Upcoming')) return { icon: CalendarDays, className: 'kpi-icon kpi-icon--inferred' }
+  if (label.includes('Review')) return { icon: Bell, className: 'kpi-icon kpi-icon--attention' }
+  return { icon: ShieldCheck, className: 'kpi-icon kpi-icon--brand' }
+}
+
 export function LedgerKpis({ items, loading, error }: State & { items: ReturnType<typeof ledgerKpis> }) {
   return (
     <section aria-label="Recurring payment summary" className="ledger-kpis" aria-busy={loading}>
       {error ? <p role="alert">Summary is unavailable. Refresh analysis to retry.</p>
         : loading ? <p role="status">Loading recurring payment summary…</p>
-          : <dl>{items.map(({ label, values, detail }) => (
-            <div key={label}>
-              <dt>{label}</dt>
-              <dd>{values.length ? values.map(value => <strong key={value}>{value}</strong>) : 'No amounts available'}</dd>
-              <dd className="ledger-kpi-detail">{detail}</dd>
-            </div>
-          ))}</dl>}
+          : <dl className="fm-stagger">{items.map(({ label, values, detail }) => {
+            const { icon: Icon, className } = kpiIcon(label)
+            return (
+              <div key={label} className="fm-card-interactive">
+                <div className="ledger-kpi-head">
+                  <dt>{label}</dt>
+                  <span className={className} aria-hidden="true">
+                    <Icon size={15} strokeWidth={1.75} />
+                  </span>
+                </div>
+                <dd>{values.length ? values.map(value => <strong key={value}>{value}</strong>) : 'No amounts available'}</dd>
+                <dd className="ledger-kpi-detail">{detail}</dd>
+              </div>
+            )
+          })}</dl>}
     </section>
   )
 }

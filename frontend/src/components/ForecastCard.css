@@ -1,28 +1,97 @@
-.forecast-card { padding: clamp(1rem, 3vw, 2rem); }
-.forecast-card h2 { font-family: var(--font-display); font-weight: 400; }
-.forecast-card label { display: block; font-weight: 600; }
+.forecast-card {
+  padding: clamp(var(--space-4), 3vw, var(--space-6));
+  margin-bottom: var(--space-6);
+}
+.forecast-card h2 {
+  margin: 0 0 var(--space-3);
+  color: var(--ink);
+  font-family: var(--font-display);
+  font-size: var(--text-xl);
+  font-weight: 700;
+  letter-spacing: var(--tracking-tight);
+}
+.forecast-card label {
+  display: block;
+  color: var(--ink-secondary);
+  font-size: var(--text-xs);
+  font-weight: 600;
+  letter-spacing: var(--tracking-label);
+  text-transform: uppercase;
+}
 .forecast-card select {
   width: min(100%, 22rem);
-  min-height: 44px;
+  min-height: 42px;
   margin-block: var(--space-2) var(--space-4);
-  padding-inline: var(--space-2);
+  padding-inline: var(--space-3);
   border: 1px solid var(--rule-strong);
-  border-radius: var(--radius-control);
+  border-radius: var(--radius-sm);
   background: var(--paper);
   color: var(--ink);
+  font-size: var(--text-sm);
 }
-.forecast-card-figure { margin: var(--space-4) 0; }
+.forecast-card > p {
+  max-width: 72ch;
+  margin: 0 0 var(--space-2);
+  color: var(--muted);
+  font-size: var(--text-sm);
+  line-height: var(--leading-normal);
+}
+.forecast-card-figure {
+  margin: var(--space-4) 0;
+  padding: var(--space-4);
+  border: 1px solid var(--rule-subtle);
+  border-radius: var(--radius-md);
+  background: var(--paper-subtle);
+}
 .forecast-card-figure svg { display: block; width: min(100%, 45rem); height: auto; }
-.forecast-card-figure text { fill: var(--muted); font: 12px var(--font-sans); }
-.forecast-card-axis line { stroke: var(--rule); }
-.forecast-card-observed { stroke: var(--evergreen); fill: var(--evergreen); }
+.forecast-card-figure text { fill: var(--chart-axis); font: 12px var(--font-sans); font-variant-numeric: tabular-nums; }
+.forecast-card-axis line { stroke: var(--chart-grid); }
+.forecast-card-observed { stroke: var(--brand); fill: var(--brand); }
 .forecast-card-inferred { stroke: var(--inferred); fill: var(--paper); stroke-dasharray: 5 3; }
-.forecast-card-figure polyline { fill: none; stroke-width: 2; }
-.forecast-card-figure figcaption { display: flex; flex-wrap: wrap; gap: var(--space-4); }
+.forecast-card-figure polyline { fill: none; stroke-width: 2.25; }
+.forecast-card-figure figcaption {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-4);
+  padding-top: var(--space-3);
+  margin-top: var(--space-2);
+  border-top: 1px solid var(--rule-subtle);
+  color: var(--muted);
+  font-size: var(--text-xs);
+  font-weight: 600;
+}
 .forecast-card-key { display: flex; align-items: center; gap: var(--space-2); }
-.forecast-card-key::before { width: 1.25rem; border-top: 2px solid var(--evergreen); content: ''; }
+.forecast-card-key::before { width: 1.25rem; border-top: 2.5px solid var(--brand); content: ''; }
 .forecast-card-key-inferred::before { border-color: var(--inferred); border-top-style: dashed; }
-.forecast-card-table { width: 100%; max-width: 45rem; border-collapse: collapse; font-size: var(--text-sm); }
-.forecast-card-table caption { margin-block: var(--space-2); text-align: left; font-weight: 600; }
-.forecast-card-table th, .forecast-card-table td { padding: var(--space-2); border-bottom: 1px solid var(--rule); text-align: left; }
+.forecast-card-table {
+  width: 100%;
+  max-width: 45rem;
+  border-collapse: collapse;
+  font-size: var(--text-sm);
+  font-variant-numeric: tabular-nums;
+}
+.forecast-card-table caption {
+  margin-block: var(--space-2);
+  color: var(--ink-secondary);
+  text-align: left;
+  font-size: var(--text-xs);
+  font-weight: 600;
+  letter-spacing: var(--tracking-label);
+  text-transform: uppercase;
+}
+.forecast-card-table thead th {
+  padding: var(--space-2);
+  border-bottom: 1px solid var(--rule);
+  background: var(--paper-subtle);
+  color: var(--quiet);
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: var(--tracking-label);
+  text-transform: uppercase;
+}
+.forecast-card-table th, .forecast-card-table td {
+  padding: var(--space-2);
+  border-bottom: 1px solid var(--rule-subtle);
+  text-align: left;
+}
 .forecast-card-table :is(th, td):last-child { text-align: right; }

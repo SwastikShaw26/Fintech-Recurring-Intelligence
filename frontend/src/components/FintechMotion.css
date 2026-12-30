@@ -1,0 +1,192 @@
+/* Centralized GPU-only light-fintech motion & surface polish system.
+   All values consume :root tokens from App.css (zero hardcoded palette hexes). */
+
+/* --- Keyframes (transform / opacity / stroke-dashoffset only) --- */
+@keyframes fm-view-enter {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes fm-card-rise {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes fm-tab-panel-in {
+  from {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes fm-bar-rise {
+  from {
+    transform: scaleY(0);
+    opacity: 0.35;
+  }
+  to {
+    transform: scaleY(1);
+    opacity: 1;
+  }
+}
+
+@keyframes fm-ring-draw {
+  from {
+    opacity: 0.2;
+    transform: scale(0.96);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+@keyframes fm-beacon-pulse {
+  0% {
+    transform: scale(1);
+    opacity: 0.7;
+  }
+  70% {
+    transform: scale(2.2);
+    opacity: 0;
+  }
+  100% {
+    transform: scale(2.2);
+    opacity: 0;
+  }
+}
+
+@keyframes fm-radar-orbit {
+  from {
+    transform: rotate(0deg);
+  }
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+/* --- Reusable motion classes --- */
+/* backwards fill avoids leaving a transform containing block after entrance */
+.fm-view-enter {
+  animation: fm-view-enter 260ms var(--ease-standard) backwards;
+}
+
+.fm-tab-panel-in {
+  animation: fm-tab-panel-in 190ms var(--ease-standard) backwards;
+}
+
+.fm-bar-rise {
+  transform-box: fill-box;
+  transform-origin: bottom;
+  animation: fm-bar-rise 380ms var(--ease-standard) backwards;
+}
+
+.fm-stagger > * {
+  animation: fm-card-rise 260ms var(--ease-standard) backwards;
+}
+.fm-stagger > *:nth-child(2) { animation-delay: 40ms; }
+.fm-stagger > *:nth-child(3) { animation-delay: 80ms; }
+.fm-stagger > *:nth-child(4) { animation-delay: 120ms; }
+.fm-stagger > *:nth-child(5) { animation-delay: 160ms; }
+.fm-stagger > *:nth-child(n + 6) { animation-delay: 200ms; }
+
+/* --- Surface depth & subtle fintech textures --- */
+.fm-glass-surface {
+  background: var(--paper);
+  background: color-mix(in srgb, var(--paper) 88%, transparent);
+  backdrop-filter: blur(10px);
+}
+
+.fm-ledger-grid-bg {
+  background-image:
+    linear-gradient(to right, var(--rule-subtle) 1px, transparent 1px),
+    linear-gradient(to bottom, var(--rule-subtle) 1px, transparent 1px);
+  background-size: 20px 20px;
+}
+
+.fm-card-interactive {
+  transition:
+    border-color var(--duration-fast) var(--ease-standard),
+    box-shadow var(--duration-fast) var(--ease-standard),
+    transform var(--duration-fast) var(--ease-standard);
+}
+
+.fm-card-interactive:hover {
+  border-color: var(--rule);
+  box-shadow: var(--shadow-sm);
+}
+
+.fm-card-interactive:active {
+  transform: scale(0.995);
+}
+
+/* --- Live Data Mode Beacon Dot --- */
+.fm-beacon {
+  position: relative;
+  display: inline-block;
+  width: 7px;
+  height: 7px;
+  flex: 0 0 7px;
+  border-radius: var(--radius-pill);
+  background: currentColor;
+}
+
+.fm-beacon--live::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: var(--radius-pill);
+  background: currentColor;
+  animation: fm-beacon-pulse 2.2s var(--ease-standard) infinite;
+}
+
+/* --- Quiet ambient orbit ring for LedgerOrbitIllustration --- */
+.fm-radar-ring {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: fm-radar-orbit 48s linear infinite;
+}
+
+/* --- Crisp thin light-mode scrollbars --- */
+html {
+  scrollbar-width: thin;
+  scrollbar-color: var(--rule) transparent;
+}
+
+/* --- Reduced motion safeguard --- */
+@media (prefers-reduced-motion: reduce) {
+  .fm-view-enter,
+  .fm-tab-panel-in,
+  .fm-bar-rise,
+  .fm-stagger > *,
+  .fm-beacon--live::after,
+  .fm-radar-ring {
+    animation: none !important;
+    opacity: 1 !important;
+    transform: none !important;
+  }
+
+  .fm-beacon--live::after {
+    display: none;
+  }
+
+  .fm-card-interactive {
+    transition: none;
+  }
+}
