@@ -3,7 +3,7 @@
 
 **Document**: `docs/engineering/feature-05-visual-design.md`  
 **Target Feature**: Feature 5 — Interactive Mandate Revocation Checklist & Status Tracker  
-**Hackathon Track**: hackFront India 2026 (Track T4.1 — *The Auto Debits Nobody Can Find*)  
+**Track**: Track T4.1 — *The Auto Debits Nobody Can Find*  
 **Design Standards Applied**: `frontend-design`, `gsap-timeline`, `gsap-react`, `threejs-r3f`, `threejs-animation`  
 
 ---

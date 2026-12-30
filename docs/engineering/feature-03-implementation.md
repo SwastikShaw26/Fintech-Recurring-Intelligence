@@ -2,7 +2,7 @@
 
 **Document**: `docs/engineering/feature-03-implementation.md`  
 **Feature**: Feature 3 — API Security Hardening & Bundle Cleanup  
-**Track**: hackFront India 2026 (Track T4.1 — *The Auto Debits Nobody Can Find*)  
+**Track**: Track T4.1 — *The Auto Debits Nobody Can Find*  
 **Execution Standards Applied**: `security-review`, `dependency-auditor`, `verification-before-completion`, `code-review-pro`  
 
 ---
