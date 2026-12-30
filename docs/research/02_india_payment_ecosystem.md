@@ -1,7 +1,7 @@
-﻿# Indian Payment Ecosystem Research
+# Indian Payment Ecosystem Research
 
 Research date: 2026-10-27
-Project: hackFront India 2026 — Fintech T4.1
+Project: FinSight — Fintech T4.1
 
 ## 1. Problem context
 

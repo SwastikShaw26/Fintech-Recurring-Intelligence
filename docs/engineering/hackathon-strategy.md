@@ -1,7 +1,7 @@
 # FinSight: Hackathon-Focused Engineering Strategy & Demo Blueprint
 
 **Document**: `docs/engineering/hackathon-strategy.md`  
-**Context**: hackFront India 2026 — Track T4.1 (*The Auto Debits Nobody Can Find*)  
+**Context**: Track T4.1 (*The Auto Debits Nobody Can Find*)  
 **Team**: CTRL+SLOTH  
 **Philosophy**: Hackathon-grade engineering — maximum visual impact, memorable end-to-end judge storytelling, defensible technical claims, zero premature infrastructure over-engineering.
 

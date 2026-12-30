@@ -2,7 +2,7 @@
 
 **Document**: `docs/engineering/project-understanding.md`  
 **Evaluation Standard**: Ground truth code inspection via `audit-context-building` principles  
-**Target Environment**: hackFront India 2026 (Problem T4.1 — *The Auto Debits Nobody Can Find*)  
+**Target Environment**: Problem T4.1 — *The Auto Debits Nobody Can Find*  
 **Scope**: Full repository analysis (Architecture, Features, Algorithms, Data Flows, APIs, Schemas, Discrepancies, and Limitations)  
 
 ---
