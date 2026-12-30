@@ -14,9 +14,9 @@ try {
   await page.getByRole('button', { name: 'Explore Synthetic Demo' }).first().click()
   await page.getByText('Synthetic transaction data', { exact: true }).waitFor()
   await page.getByRole('region', { name: 'Subscription timeline' }).locator('.milestone-event').first().waitFor()
-  assert.equal(await page.getByRole('button', { name: 'Import statement', exact: true }).count(), 0)
+  assert.equal(await page.getByRole('button', { name: 'Import statement', exact: true }).count(), 1)
   assert.deepEqual(errors, [])
-  console.log('PASS: deployment renders the synthetic timeline and hides statement import')
+  console.log('PASS: deployment renders the synthetic timeline and shows statement import in private mode')
 } finally {
   await browser.close()
 }
