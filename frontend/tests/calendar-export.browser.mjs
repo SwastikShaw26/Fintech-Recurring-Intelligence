@@ -19,7 +19,11 @@ try {
     }] },
   }))
   await page.goto(`${origin}/#/app/overview`)
-  await page.getByRole('button', { name: 'Forecast', exact: true }).click()
+  const toggle = page.getByRole('button', { name: 'Toggle navigation menu' })
+  if (await toggle.isVisible() && (await toggle.getAttribute('aria-expanded')) !== 'true') {
+    await toggle.click()
+  }
+  await page.getByRole('navigation', { name: 'Main navigation' }).getByRole('button', { name: 'Forecast', exact: true }).click()
   await page.getByText('Export calendar reminders', { exact: true }).click()
   const chooser = page.getByRole('group', { name: 'Payments to export' })
   await chooser.getByRole('checkbox', { name: /Private Calendar Merchant/ }).check()
