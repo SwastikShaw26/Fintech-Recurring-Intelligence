@@ -12,7 +12,7 @@ try {
   page.setDefaultTimeout(5000)
   const errors = []
   page.on('pageerror', error => errors.push(error.message))
-  await page.goto(origin)
+  await page.goto(`${origin}/#/app/overview`)
   const navigation = page.getByRole('navigation', { name: 'Main navigation' })
   await page.getByText('Synthetic transaction data', { exact: true }).waitFor()
   await page.getByText('Observed recurring debits', { exact: true }).waitFor()
@@ -71,8 +71,8 @@ try {
   await dialog.waitFor({ state: 'hidden' })
   assert.equal(await commitment.evaluate(element => element === document.activeElement), true)
 
-  await navigation.getByRole('button', { name: 'Review', exact: true }).click()
-  assert.equal(await navigation.getByRole('button', { name: 'Review', exact: true }).getAttribute('aria-current'), 'page')
+  await navigation.getByRole('button', { name: /^Review\b/ }).click()
+  assert.equal(await navigation.getByRole('button', { name: /^Review\b/ }).getAttribute('aria-current'), 'page')
   await page.getByRole('button', { name: 'Acknowledge alert: Possible duplicate debit: Demo Shop' }).click()
   assert.equal(await page.getByRole('progressbar', { name: 'Acknowledged this session' }).getAttribute('aria-valuenow'), '1')
   const duplicateCard = page.locator('.alert-card').filter({ hasText: 'Possible duplicate debit: Demo Shop' })

@@ -53,11 +53,11 @@ export function CashBufferPlanner({ entries, nameFor, formatAmount, reportedFor 
       <div aria-live="polite">
         {!valid ? <p>Enter a starting balance and a nonnegative buffer to view the scenario.</p>
           : !projection.length ? <p>No selected charge estimates fall in this window. Starting balance: {formatAmount(starting)}.</p>
-            : <ul className="cash-buffer-days">{projection.map(day => <li key={day.date}>
+            : <ul className="cash-buffer-days">{projection.map(day => <li key={day.date} data-below={day.belowBuffer ? 'true' : undefined}>
               <time dateTime={day.date}>{day.date}</time>
               <span>Estimated debits {formatAmount(day.debits)}</span>
               <strong>Projected balance {formatAmount(day.balance)}</strong>
-              {day.belowBuffer && <span>Below buffer</span>}
+              {day.belowBuffer && <span className="badge-danger">Below buffer</span>}
             </li>)}</ul>}
       </div>
     </section>

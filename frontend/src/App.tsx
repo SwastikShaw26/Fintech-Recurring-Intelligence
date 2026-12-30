@@ -1,5 +1,5 @@
 
-import { useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import {
   Bell,
   CalendarDays,
@@ -42,10 +42,27 @@ import { CommitmentActivity } from './components/CommitmentActivityPanel'
 import { prepareRevocationGuide } from './components/revocationGuide'
 import { useGSAP } from '@gsap/react'
 import gsap from 'gsap'
+import { useAuth } from './context/AuthContext'
+import { LandingPage } from './components/LandingPage'
+import { OverviewInteractiveStudio } from './components/OverviewStudio.tsx'
+import { TopRecurringStrip, type TopRecurringItem } from './components/TopRecurringStrip.tsx'
+import { OverviewRightRail } from './components/OverviewRightRail.tsx'
+import { TransactionsView } from './components/TransactionsView.tsx'
+import {
+  hashForRoute,
+  pageLabelToRoute,
+  parseAppHash,
+  resolveRouteForDemoMode,
+  routeToPageLabel,
+  type AppRouteId,
+  type DataMode,
+} from './routing.ts'
+import './components/FintechMotion.css'
 import './App.css'
 
 gsap.registerPlugin(useGSAP)
 const HOSTED = import.meta.env.VITE_FINSIGHT_HOSTED === 'true'
+const DEMO = import.meta.env.VITE_FINSIGHT_DEMO === 'true'
 const API = HOSTED ? '' : (import.meta.env.VITE_API_URL ?? (import.meta.env.DEV ? 'http://127.0.0.1:8000' : '')).replace(/\/+$/, '')
 
 type AnyRecord = Record<string, unknown>
@@ -95,7 +112,53 @@ function getArray(data: unknown, ...keys: string[]): AnyRecord[] {
 }
 
 export default function App() {
-  const [page, setPage] = useState('Overview')
+  const { user } = useAuth()
+  const [route, setRoute] = useState<AppRouteId>(() => {
+    const parsed = parseAppHash(window.location.hash, DEMO)
+    return parsed.kind === 'route' ? parsed.route : 'landing'
+  })
+  const didInitialAuthRedirect = useRef(false)
+  const initialHashWasEmpty = useRef(window.location.hash === '' || window.location.hash === '#')
+  const page = routeToPageLabel(route)
+  const dataMode: DataMode = HOSTED ? 'hosted' : DEMO ? 'synthetic' : 'local'
+
+  const navigate = useCallback((target: AppRouteId | string) => {
+    const rawRoute = target in {
+      landing: 1,
+      overview: 1,
+      recurring: 1,
+      transactions: 1,
+      forecast: 1,
+      review: 1,
+      import: 1,
+      ask: 1,
+      evaluation: 1,
+    } ? (target as AppRouteId) : pageLabelToRoute(target)
+    const nextRoute = resolveRouteForDemoMode(rawRoute, DEMO)
+    const nextHash = hashForRoute(nextRoute)
+    setRoute(nextRoute)
+    if (window.location.hash !== nextHash) {
+      window.location.hash = nextHash
+    }
+    const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches
+    window.scrollTo({ top: 0, behavior: reduced ? 'auto' : 'smooth' })
+  }, [])
+
+  const setPage = useCallback((nextLabel: string) => {
+    navigate(nextLabel)
+  }, [navigate])
+
+  useEffect(() => {
+    function handleHashChange() {
+      const parsed = parseAppHash(window.location.hash, DEMO)
+      if (parsed.kind === 'anchor') return
+      setRoute(parsed.route)
+      const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches
+      window.scrollTo({ top: 0, behavior: reduced ? 'auto' : 'smooth' })
+    }
+    window.addEventListener('hashchange', handleHashChange)
+    return () => window.removeEventListener('hashchange', handleHashChange)
+  }, [])
   const [demoSummary, setSummary] = useState<AnyRecord>({})
   const [demoTransactions, setTransactions] = useState<AnyRecord[]>([])
   const [demoCommitments, setCommitments] = useState<AnyRecord[]>([])
@@ -118,15 +181,28 @@ export default function App() {
   const [revocations, setRevocations] = useState<Record<string, RevocationState>>({})
   const modalRef = useRef<HTMLDivElement>(null)
   const [search, setSearch] = useState('')
+  const handleGlobalSearch = useCallback((nextQuery: string) => {
+    setSearch(nextQuery)
+    if (route !== 'transactions') {
+      navigate('transactions')
+    }
+  }, [navigate, route])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
-  const [graphEvidenceState, setGraphEvidenceState] = useState<{
-    loading: boolean
-    data: AnyRecord | null
-    error: string | null
-  }>({ loading: false, data: null, error: null })
   const closeButtonRef = useRef<HTMLButtonElement>(null)
   const previouslyFocusedRef = useRef<HTMLElement | null>(null)
+
+  useEffect(() => {
+    if (didInitialAuthRedirect.current || !initialHashWasEmpty.current) return
+    if (route !== 'landing') {
+      didInitialAuthRedirect.current = true
+      return
+    }
+    if (user || hostedToken) {
+      didInitialAuthRedirect.current = true
+      window.location.replace('#/app/overview')
+    }
+  }, [user, hostedToken, route])
 
   useEffect(() => {
     if (!hostedExpiresAt) return
@@ -146,7 +222,7 @@ export default function App() {
       setHostedSignOutError('Your hosted session expired. Connect again to continue.')
     }, Math.max(0, Date.parse(hostedExpiresAt) - Date.now()))
     return () => window.clearTimeout(timer)
-  }, [hostedExpiresAt])
+  }, [hostedExpiresAt, setPage])
 
   function changeStatement(data: StatementData | null) {
     setStatement(data)
@@ -246,12 +322,6 @@ export default function App() {
     }
   }, [selected])
 
-  const filteredTransactions = transactions.filter((tx) =>
-    Object.values(tx).some((value) =>
-      String(value ?? '').toLowerCase().includes(search.toLowerCase()),
-    ),
-  )
-
   const filteredCommitments = commitments.filter((item) =>
     Object.values(item).some((value) =>
       String(value ?? '').toLowerCase().includes(search.toLowerCase()),
@@ -333,57 +403,6 @@ export default function App() {
     return () => controller.abort()
   }, [needsDemoEvidence, selected, selectedId])
 
-  useEffect(() => {
-    if (!selected || !selectedId) {
-      setGraphEvidenceState({ loading: false, data: null, error: null })
-      return
-    }
-
-    const analysisId = statement?.analysis_id ?? 'demo'
-    const controller = new AbortController()
-
-    setGraphEvidenceState({ loading: true, data: null, error: null })
-
-    const token = localStorage.getItem('finsight_token')
-    const headers: Record<string, string> = {}
-    if (token) {
-      headers['Authorization'] = `Bearer ${token}`
-    }
-
-    fetch(`${API}/api/graph/commitment/${encodeURIComponent(selectedId)}/evidence?analysis_id=${encodeURIComponent(analysisId)}`, {
-      signal: controller.signal,
-      headers,
-    })
-      .then(async (res) => {
-        const body = await res.json().catch(() => null)
-        if (!res.ok) {
-          const detail = body?.detail
-          const errMessage = typeof detail === 'string'
-            ? detail
-            : typeof detail?.error === 'string'
-            ? detail.error
-            : body?.error || 'Graph evidence unavailable'
-          throw new Error(errMessage)
-        }
-        return body
-      })
-      .then((data) => {
-        if (!controller.signal.aborted) {
-          setGraphEvidenceState({ loading: false, data, error: null })
-        }
-      })
-      .catch((err: unknown) => {
-        if (!controller.signal.aborted) {
-          setGraphEvidenceState({
-            loading: false,
-            data: null,
-            error: err instanceof Error ? err.message : 'Graph evidence unavailable',
-          })
-        }
-      })
-
-    return () => controller.abort()
-  }, [selected, selectedId, statement?.analysis_id])
   const activeEvidence = needsDemoEvidence && demoEvidence?.commitment === selected ? demoEvidence : null
   const evidenceRows = selected && activeEvidence && !activeEvidence.error
     ? linkedDebits(selected, [...transactions, ...activeEvidence.rows]) : loadedEvidence
@@ -416,6 +435,28 @@ export default function App() {
     transactions={transactions} currency={summary.currency} nameFor={commitmentName}
     loading={ledgerState.loading} error={ledgerState.error ? error : null} />
   const observedWindow = page === 'Overview' ? observedStatementWindow(transactions, asOf) : null
+  const topRecurringCards: TopRecurringItem[] = page === 'Overview'
+    ? cardsFor(commitments.slice(0, 3)).flatMap(group => group.items).slice(0, 3).map(row => ({
+        id: row.id,
+        name: row.name,
+        amount: row.amount ?? 'Unavailable',
+        cadence: commitmentCadence(row.source),
+        nextLabel: row.next
+          ? new Intl.DateTimeFormat('en-IN', { day: 'numeric', month: 'short', timeZone: 'UTC' }).format(new Date(row.next))
+          : null,
+        flagged: Boolean(row.flagged),
+        reported: Boolean(row.reported),
+        onOpen: () => setSelected(row.source),
+      }))
+    : []
+  const rawRecurringShare = typeof summary.recurring_share === 'number'
+    ? summary.recurring_share
+    : typeof summary.recurring_spend_share === 'number'
+      ? summary.recurring_spend_share
+      : null
+  const recurringShare = rawRecurringShare !== null && Number.isFinite(rawRecurringShare)
+    ? (rawRecurringShare > 1 ? rawRecurringShare / 100 : rawRecurringShare)
+    : null
 
   if (window.location.pathname !== '/' && window.location.pathname !== '/index.html') {
     return (
@@ -423,15 +464,37 @@ export default function App() {
         <p className="not-found-brand">FinSight</p>
         <h1>This page isn’t in the ledger.</h1>
         <p>FinSight is a single workspace for reviewing recurring payment evidence.</p>
-        <a className="primary-button" href="/">Back to overview</a>
+        <a className="primary-button" href="#/app/overview">Back to overview</a>
       </main>
+    )
+  }
+
+  if (route === 'landing') {
+    return (
+      <LandingPage
+        demoMode={DEMO}
+        hostedMode={HOSTED}
+        onNavigate={(nextRoute) => navigate(nextRoute)}
+      />
     )
   }
 
   return (
     <>
-      <AppShell page={page} pageLabel={pageLabel} navItems={navItems} onNavigate={setPage}
-        commitmentCount={commitments.length} privateMode={privateMode}>
+      <AppShell
+        page={page}
+        pageLabel={pageLabel}
+        navItems={navItems}
+        onNavigate={setPage}
+        onGoHome={() => navigate('landing')}
+        commitmentCount={commitments.length}
+        reviewCount={alerts.length}
+        searchQuery={search}
+        onGlobalSearch={handleGlobalSearch}
+        privateMode={privateMode}
+        dataMode={dataMode}
+        demoMode={DEMO}
+      >
         <div className="page-content">
           <WorkspaceSelector key={hostedSession}
             mode={HOSTED ? 'hosted' : import.meta.env.VITE_FINSIGHT_DEMO === 'true' ? 'demo' : 'local'}
@@ -514,51 +577,89 @@ export default function App() {
             </div>
           )}
 
+          <div key={route} className="fm-view-enter">
           {page === 'Overview' && (
             <>
-              <LedgerKpis {...ledgerState} items={ledgerKpis(summary, commitments, transactions, alerts, asOf)} />
+              <div className="bento-overview-grid">
+                <div className="bento-main">
+                  <LedgerKpis {...ledgerState} items={ledgerKpis(summary, commitments, transactions, alerts, asOf)} />
 
-              {forecastChart}
-              <SubscriptionTimeline
-                formatAmount={money}
+                  <TopRecurringStrip
+                    items={topRecurringCards}
+                    demoMode={DEMO}
+                    loading={ledgerState.loading}
+                    error={ledgerState.error}
+                    onImport={() => navigate('import')}
+                    onViewAll={() => setPage('Recurring payments')}
+                  />
+
+                  {forecastChart}
+
+                  <CommitmentBreakdown key={`breakdown:${workspaceKey}`} commitments={commitments} currency={summary.currency}
+                    nameFor={commitmentName} loading={ledgerState.loading} error={ledgerState.error ? error : null}
+                    scope={{
+                      workspace: statement?.local_account ?? (privateMode ? (HOSTED ? 'Hosted analysis' : 'Imported statement') : 'Synthetic demo'),
+                      observedFrom: observedWindow?.first, observedTo: observedWindow?.last, reviewSignals: alerts.length,
+                    }} />
+
+                  <section className="panel ledger-panel bento-ledger-card">
+                    <div className="panel-heading">
+                      <div>
+                        <h2>Detected patterns</h2>
+                        <p>Transaction evidence behind each recurring candidate</p>
+                      </div>
+                      <button
+                        className="text-button"
+                        onClick={() => setPage('Recurring payments')}
+                        type="button"
+                      >
+                        View all
+                      </button>
+                    </div>
+                    <CommitmentList {...ledgerState} groups={cardsFor(commitments.slice(0, 5))} onSelect={setSelected} />
+                  </section>
+                </div>
+
+                <aside className="bento-rail" aria-label="Workspace tools and activity">
+                  <OverviewRightRail
+                    demoMode={DEMO}
+                    privateMode={privateMode}
+                    currency={String(summary.currency ?? 'INR')}
+                    transactionCount={transactions.length}
+                    commitmentCount={commitments.length}
+                    alertCount={alerts.length}
+                    recurringShare={recurringShare}
+                    onNavigate={navigate}
+                  />
+
+                  <SubscriptionTimeline
+                    formatAmount={money}
+                    commitments={commitments}
+                    transactions={transactions}
+                    loading={loading}
+                    nameFor={commitmentName}
+                    cadenceFor={commitmentCadence}
+                    reportedFor={(item) => commitmentRevocation(item, revocations, privateMode).reported}
+                    onSelect={setSelected}
+                  />
+
+                  <div className="bento-alerts-wrap">
+                    <AlertCards {...alertProps} previewLimit={3} />
+                    <button className="text-button" type="button" onClick={() => setPage('Review')}>See all review signals</button>
+                  </div>
+                </aside>
+              </div>
+
+              <OverviewInteractiveStudio
                 commitments={commitments}
                 transactions={transactions}
-                loading={loading}
-                nameFor={commitmentName}
-                cadenceFor={commitmentCadence}
-                reportedFor={(item) => commitmentRevocation(item, revocations, privateMode).reported}
-                onSelect={setSelected}
+                summaryCurrency={summary.currency}
+                asOf={asOf}
+                demoMode={DEMO}
+                loading={ledgerState.loading}
+                onSelectCommitment={setSelected}
+                onNavigate={navigate}
               />
-
-              <section className="overview-grid">
-                <section className="panel ledger-panel">
-                  <div className="panel-heading">
-                    <div>
-                      <h2>Detected patterns</h2>
-                      <p>Transaction evidence behind each recurring candidate</p>
-                    </div>
-                    <button
-                      className="text-button"
-                      onClick={() => setPage('Recurring payments')}
-                      type="button"
-                    >
-                      View all
-                    </button>
-                  </div>
-                  <CommitmentList {...ledgerState} groups={cardsFor(commitments.slice(0, 5))} onSelect={setSelected} />
-                </section>
-
-                <div>
-                  <AlertCards {...alertProps} previewLimit={3} />
-                  <button className="text-button" type="button" onClick={() => setPage('Review')}>See all review signals</button>
-                </div>
-              </section>
-              <CommitmentBreakdown key={`breakdown:${workspaceKey}`} commitments={commitments} currency={summary.currency}
-                nameFor={commitmentName} loading={ledgerState.loading} error={ledgerState.error ? error : null}
-                scope={{
-                  workspace: statement?.local_account ?? (privateMode ? (HOSTED ? 'Hosted analysis' : 'Imported statement') : 'Synthetic demo'),
-                  observedFrom: observedWindow?.first, observedTo: observedWindow?.last, reviewSignals: alerts.length,
-                }} />
             </>
           )}
 
@@ -595,95 +696,14 @@ export default function App() {
           )}
 
           {page === 'Transactions' && (
-            <section className="panel table-panel full-panel">
-              <div className="panel-heading">
-                <div>
-                  <h2>All transactions</h2>
-                  <p>
-                    {privateMode ? 'Imported' : 'Synthetic'} records with detector review flags where available.
-                  </p>
-                </div>
-                <span className="period-pill">
-                  {filteredTransactions.length} records
-                </span>
-              </div>
-
-              <div className="search-box">
-                <Search size={17} />
-                <input
-                  type="search"
-                  aria-label="Search transactions"
-                  value={search}
-                  onChange={(e) => setSearch(e.target.value)}
-                  placeholder="Search descriptions, dates, or amounts"
-                />
-              </div>
-
-              <div className="table-scroll">
-                <table className="transaction-table" aria-label="Transactions">
-                  <thead>
-                    <tr>
-                      <th scope="col">Date</th>
-                      <th scope="col">Description</th>
-                      <th scope="col">Method</th>
-                      <th scope="col">Direction</th>
-                      <th scope="col">Review</th>
-                      <th className="numeric" scope="col">Amount</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {filteredTransactions.map((tx, index) => (
-                      <tr key={String(tx.transaction_id ?? tx.id ?? index)}>
-                        <td data-label="Date">{pretty(valueFor(tx, ['date', 'transaction_date']))}</td>
-                        <td data-label="Description">
-                          <strong>
-                            {String(
-                              valueFor(
-                                tx,
-                                ['description', 'merchant', 'normalized_description'],
-                                'Unknown',
-                              ),
-                            )}
-                          </strong>
-                          {Boolean(tx.review_required && tx.review_reason) && (
-                            <p className="transaction-review-reason">
-                              {String(tx.review_reason)}
-                            </p>
-                          )}
-                        </td>
-                        <td data-label="Method">{pretty(valueFor(tx, ['payment_method', 'method']))}</td>
-                        <td data-label="Direction">
-                          <span className="direction-pill">
-                            {pretty(valueFor(tx, ['direction'], 'debit'))}
-                          </span>
-                        </td>
-                        <td data-label="Review">
-                          {tx.refund_status === 'matched_credit' || tx.refund_status === 'matched_debit' ? (
-                            <span className="review-pill" title="A single same-amount debit matched this labeled credit within 30 days.">
-                              {tx.refund_status === 'matched_credit' ? 'Possible refund' : 'Possible refunded debit'}
-                            </span>
-                          ) : tx.refund_status === 'review' ? (
-                            <span className="review-pill">Review refund credit</span>
-                          ) : null}
-                          {tx.review_required ? (
-                            <span className="review-pill">Review</span>
-                          ) : !tx.refund_status ? (
-                            <span className="no-review">Not flagged</span>
-                          ) : null}
-                        </td>
-                        <td data-label="Amount" className="numeric amount-cell">
-                          {money(valueFor(tx, ['amount'], 0))}
-                        </td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-
-                {filteredTransactions.length === 0 && !loading && (
-                  <EmptyState text="No transactions match this search." />
-                )}
-              </div>
-            </section>
+            <TransactionsView
+              transactions={transactions}
+              search={search}
+              onSearchChange={setSearch}
+              privateMode={privateMode}
+              loading={loading}
+              formatAmount={money}
+            />
           )}
 
           {page === 'Evaluation & Audit' && <><p className="stat-note">Static benchmark</p><BenchmarkDashboard /></>}
@@ -736,6 +756,7 @@ export default function App() {
           {page === 'Overview' && !!statement?.duplicate_rows && (
             <p className="evidence-note" role="status">Combined statement exports. Skipped {statement.duplicate_rows} matching rows.</p>
           )}
+          </div>
 
           <footer className="footer">
             {privateMode ? (HOSTED ? 'This analysis is open in your hosted workspace.' : 'Private results are held in this tab.') : 'Synthetic demo records.'} Detected patterns are estimates, not proof of an active payment mandate.
@@ -816,167 +837,6 @@ export default function App() {
               key={JSON.stringify(['expense-review', workspaceKey, selectedId])}
               api={API} analysisId={statement.analysis_id} commitmentId={selectedId} />}
 
-            {/* Neo4j Evidence Panel */}
-            <div className="neo4j-evidence-panel" style={{
-              marginTop: '1.25rem',
-              padding: '1rem',
-              backgroundColor: 'var(--canvas, #f8fafc)',
-              borderRadius: 'var(--radius-panel, 8px)',
-              border: '1px solid var(--rule, #e2e8f0)',
-            }}>
-              <strong style={{ display: 'block', marginBottom: '0.75rem', fontSize: '0.95rem', color: 'var(--ink, #0f172a)' }}>
-                Neo4j Graph Evidence
-              </strong>
-
-              {graphEvidenceState.loading && (
-                <p className="muted" style={{ color: 'var(--muted, #64748b)', margin: 0, fontSize: '0.875rem' }}>
-                  Loading graph evidence...
-                </p>
-              )}
-
-              {Boolean(!graphEvidenceState.loading && graphEvidenceState.error) && (
-                <p className="muted" style={{ color: 'var(--muted, #64748b)', margin: 0, fontSize: '0.875rem' }}>
-                  {graphEvidenceState.error}
-                </p>
-              )}
-
-              {!graphEvidenceState.loading && !graphEvidenceState.error && Boolean(graphEvidenceState.data && !graphEvidenceState.data.graph_available) && (
-                <p className="muted" style={{ color: 'var(--muted, #64748b)', margin: 0, fontSize: '0.875rem' }}>
-                  Graph evidence unavailable
-                </p>
-              )}
-
-              {!graphEvidenceState.loading && !graphEvidenceState.error && Boolean(graphEvidenceState.data?.graph_available) && (() => {
-                const evidenceData = graphEvidenceState.data!
-                const merchant = (evidenceData.merchant ?? {}) as { display_name?: string; resolution_method?: string; merchant_id?: string | null }
-                const rawTransactions = Array.isArray(evidenceData.supporting_transactions)
-                  ? (evidenceData.supporting_transactions as Array<{ transaction_id: string; date: string; amount: number; direction?: string; description?: string }>)
-                  : []
-
-                const sortedTx = [...rawTransactions].sort((a, b) => (a.date || '').localeCompare(b.date || ''))
-                const count = sortedTx.length
-
-                const svgWidth = 500
-                const svgHeight = 80
-                const padding = 50
-                const baselineY = 28
-
-                return (
-                  <div>
-                    {/* Merchant Node Card */}
-                    <div style={{
-                      display: 'flex',
-                      alignItems: 'center',
-                      justifyContent: 'space-between',
-                      flexWrap: 'wrap',
-                      gap: '0.5rem',
-                      padding: '0.75rem',
-                      backgroundColor: 'var(--paper, #ffffff)',
-                      borderRadius: 'var(--radius-control, 6px)',
-                      border: '1px solid var(--rule-strong, #cbd5e1)',
-                      marginBottom: '1rem',
-                    }}>
-                      <div>
-                        <div style={{ fontSize: '0.75rem', textTransform: 'uppercase', color: 'var(--quiet, #64748b)', letterSpacing: '0.05em' }}>
-                          Merchant
-                        </div>
-                        <div style={{ fontWeight: 600, color: 'var(--ink, #0f172a)', fontSize: '1rem' }}>
-                          {merchant.display_name || 'Unknown Merchant'}
-                        </div>
-                      </div>
-                      <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem' }}>
-                        <span style={{
-                          display: 'inline-flex',
-                          alignItems: 'center',
-                          padding: '0.2rem 0.55rem',
-                          borderRadius: '9999px',
-                          fontSize: '0.75rem',
-                          fontWeight: 500,
-                          backgroundColor: merchant.resolution_method === 'graph' ? 'var(--evergreen-soft, #e2e9e2)' : 'var(--attention-wash, #fef3c7)',
-                          color: merchant.resolution_method === 'graph' ? 'var(--evergreen, #24563f)' : 'var(--attention, #b45309)',
-                          border: `1px solid ${merchant.resolution_method === 'graph' ? 'var(--evergreen, #24563f)' : 'var(--attention, #b45309)'}`,
-                        }}>
-                          {merchant.resolution_method || 'unresolved'}
-                        </span>
-                        <span style={{ fontSize: '0.85rem', color: 'var(--muted, #475569)' }}>
-                          {count} {count === 1 ? 'transaction' : 'transactions'}
-                        </span>
-                      </div>
-                    </div>
-
-                    {/* Transaction Timeline */}
-                    <div style={{ width: '100%', overflowX: 'auto' }}>
-                      <strong style={{ display: 'block', fontSize: '0.8rem', color: 'var(--quiet, #64748b)', marginBottom: '0.25rem' }}>
-                        Transaction Timeline
-                      </strong>
-                      {count === 0 ? (
-                        <p className="muted" style={{ fontSize: '0.85rem', color: 'var(--muted, #64748b)', margin: '0.5rem 0' }}>
-                          No supporting transactions found.
-                        </p>
-                      ) : (
-                        <svg
-                          viewBox={`0 0 ${svgWidth} ${svgHeight}`}
-                          style={{ width: '100%', height: `${svgHeight}px`, display: 'block' }}
-                        >
-                          {/* Baseline */}
-                          <line
-                            x1={padding}
-                            y1={baselineY}
-                            x2={svgWidth - padding}
-                            y2={baselineY}
-                            stroke="var(--rule-strong, #94a3b8)"
-                            strokeWidth="2"
-                            strokeDasharray={count === 1 ? "4 4" : undefined}
-                          />
-
-                          {/* Dots and Labels */}
-                          {sortedTx.map((tx, idx) => {
-                            const cx = count === 1
-                              ? svgWidth / 2
-                              : padding + (idx / (count - 1)) * (svgWidth - 2 * padding)
-
-                            return (
-                              <g key={tx.transaction_id || idx}>
-                                <circle
-                                  cx={cx}
-                                  cy={baselineY}
-                                  r="5"
-                                  fill="var(--evergreen, #24563f)"
-                                  stroke="var(--paper, #ffffff)"
-                                  strokeWidth="2"
-                                />
-                                <text
-                                  x={cx}
-                                  y={baselineY + 20}
-                                  textAnchor="middle"
-                                  fontSize="10"
-                                  fontFamily="var(--font-mono, monospace)"
-                                  fill="var(--ink, #0f172a)"
-                                >
-                                  {tx.date || ''}
-                                </text>
-                                <text
-                                  x={cx}
-                                  y={baselineY + 34}
-                                  textAnchor="middle"
-                                  fontSize="10"
-                                  fontWeight="600"
-                                  fontFamily="var(--font-sans, sans-serif)"
-                                  fill="var(--muted, #475569)"
-                                >
-                                  {money(Math.abs(tx.amount || 0))}
-                                </text>
-                              </g>
-                            )
-                          })}
-                        </svg>
-                      )}
-                    </div>
-                  </div>
-                )
-              })()}
-            </div>
-
             <ObservedEvidence rows={evidenceRows} currency={ledgerCurrency(selected.currency, summary.currency)}
               loading={needsDemoEvidence && !activeEvidence} error={activeEvidence?.error ?? false} />
 
@@ -1019,13 +879,5 @@ export default function App() {
         </div>
       )}
     </>
-  )
-}
-
-function EmptyState({ text }: { text: string }) {
-  return (
-    <div className="empty-state">
-      <p>{text}</p>
-    </div>
   )
 }

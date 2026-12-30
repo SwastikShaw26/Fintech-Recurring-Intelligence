@@ -1,19 +1,128 @@
-import { useState } from 'react'
+import { useEffect, useId, useRef, useState } from 'react'
+import type { FormEvent, MouseEvent } from 'react'
+import { ArrowRight, Lock, Mail, ShieldCheck, User as UserIcon, X } from 'lucide-react'
 import { useAuth } from '../context/AuthContext'
-import { X, Lock, Mail, User as UserIcon, ArrowRight, ShieldCheck } from 'lucide-react'
+import './AuthModal.css'
+
+type AuthErrorState = {
+  kind: 'validation' | 'error'
+  message: string
+}
+
+const FOCUSABLE_SELECTOR = [
+  'a[href]',
+  'button:not([disabled])',
+  'input:not([disabled])',
+  'select:not([disabled])',
+  'textarea:not([disabled])',
+  '[tabindex]:not([tabindex="-1"])',
+].join(', ')
 
 export function AuthModal() {
   const { isAuthModalOpen, closeAuthModal, modalMode, setModalMode, login } = useAuth()
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
   const [fullName, setFullName] = useState('')
-  const [error, setError] = useState<string | null>(null)
+  const [showPassword, setShowPassword] = useState(false)
+  const [error, setError] = useState<AuthErrorState | null>(null)
   const [loading, setLoading] = useState(false)
+
+  const titleId = useId()
+  const descId = useId()
+  const fullNameId = useId()
+  const emailId = useId()
+  const passwordId = useId()
+
+  const dialogRef = useRef<HTMLDivElement | null>(null)
+  const triggerRef = useRef<HTMLElement | null>(null)
+  const firstFieldRef = useRef<HTMLInputElement | null>(null)
+  const emailFieldRef = useRef<HTMLInputElement | null>(null)
+
+  useEffect(() => {
+    if (!isAuthModalOpen) return
+
+    triggerRef.current = document.activeElement instanceof HTMLElement
+      ? document.activeElement
+      : null
+
+    const previousOverflow = document.body.style.overflow
+    document.body.style.overflow = 'hidden'
+
+    const frame = window.requestAnimationFrame(() => {
+      const target = modalMode === 'register' ? firstFieldRef.current : emailFieldRef.current
+      if (target) {
+        target.focus()
+      } else {
+        dialogRef.current?.focus()
+      }
+    })
+
+    function handleKeyDown(event: KeyboardEvent) {
+      if (event.key === 'Escape') {
+        event.preventDefault()
+        event.stopPropagation()
+        setShowPassword(false)
+        closeAuthModal()
+        return
+      }
+
+      if (event.key !== 'Tab' || !dialogRef.current) return
+      const focusable = Array.from(
+        dialogRef.current.querySelectorAll<HTMLElement>(FOCUSABLE_SELECTOR),
+      ).filter(element => element.getClientRects().length > 0)
+
+      if (focusable.length === 0) return
+      const first = focusable[0]
+      const last = focusable[focusable.length - 1]
+      const active = document.activeElement
+
+      if (event.shiftKey && (active === first || !dialogRef.current.contains(active))) {
+        event.preventDefault()
+        last.focus()
+      } else if (!event.shiftKey && (active === last || !dialogRef.current.contains(active))) {
+        event.preventDefault()
+        first.focus()
+      }
+    }
+
+    // Capture phase prevents Escape from closing an underlying mobile drawer simultaneously.
+    window.addEventListener('keydown', handleKeyDown, true)
+
+    return () => {
+      window.cancelAnimationFrame(frame)
+      window.removeEventListener('keydown', handleKeyDown, true)
+      document.body.style.overflow = previousOverflow
+      const trigger = triggerRef.current
+      triggerRef.current = null
+      if (trigger && trigger.isConnected) {
+        trigger.focus()
+      }
+    }
+  }, [isAuthModalOpen, closeAuthModal, modalMode])
 
   if (!isAuthModalOpen) return null
 
-  const handleSubmit = async (e: React.FormEvent) => {
-    e.preventDefault()
+  function handleClose() {
+    setError(null)
+    setShowPassword(false)
+    closeAuthModal()
+  }
+
+  function handleBackdropClick(event: MouseEvent<HTMLDivElement>) {
+    if (event.target === event.currentTarget) {
+      handleClose()
+    }
+  }
+
+  function switchMode(nextMode: 'login' | 'register') {
+    if (modalMode === nextMode) return
+    setError(null)
+    setShowPassword(false)
+    setModalMode(nextMode)
+  }
+
+  async function handleSubmit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault()
     setError(null)
     setLoading(true)
 
@@ -28,222 +137,205 @@ export function AuthModal() {
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(payload),
       })
-      const data = await res.json()
+      const data = await res.json().catch(() => null)
       if (!res.ok) {
-        throw new Error(data.detail || 'Authentication failed. Please check your credentials.')
+        const detail = typeof data?.detail === 'string'
+          ? data.detail
+          : 'Authentication failed. Please check your credentials.'
+        setError({
+          kind: res.status === 400 || res.status === 422 ? 'validation' : 'error',
+          message: detail,
+        })
+        return
       }
+      setShowPassword(false)
       login(data)
     } catch (err: unknown) {
-      setError(err instanceof Error ? err.message : 'An unexpected error occurred')
+      const isNetworkFailure = err instanceof TypeError
+        || (err instanceof Error && /failed to fetch|networkerror|load failed/i.test(err.message))
+      setError({
+        kind: 'error',
+        message: isNetworkFailure
+          ? 'Unable to reach the authentication server. Check your connection and try again.'
+          : err instanceof Error
+            ? err.message
+            : 'An unexpected error occurred.',
+      })
     } finally {
       setLoading(false)
     }
   }
 
+  const isRegister = modalMode === 'register'
+  const isValidationError = error?.kind === 'validation'
+
   return (
-    <div className="modal-backdrop" onClick={closeAuthModal} style={{
-      position: 'fixed',
-      inset: 0,
-      backgroundColor: 'var(--scrim)',
-      backdropFilter: 'blur(4px)',
-      display: 'flex',
-      alignItems: 'center',
-      justifyContent: 'center',
-      zIndex: 9999,
-      padding: 'var(--space-4)',
-    }}>
-      <div 
-        className="auth-modal-card" 
-        onClick={(e) => e.stopPropagation()} 
-        style={{
-          width: '100%',
-          maxWidth: '440px',
-          background: 'var(--paper)',
-          border: '1px solid var(--rule-strong)',
-          borderRadius: 'var(--radius-panel)',
-          boxShadow: 'var(--shadow-dialog)',
-          padding: 'var(--space-6)',
-          color: 'var(--ink)',
-          position: 'relative'
-        }}
+    <div className="auth-modal-backdrop" onMouseDown={handleBackdropClick}>
+      <div
+        ref={dialogRef}
+        className="auth-modal"
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby={titleId}
+        aria-describedby={descId}
+        tabIndex={-1}
       >
-        <button 
-          onClick={closeAuthModal} 
-          style={{
-            position: 'absolute',
-            top: 'var(--space-4)',
-            right: 'var(--space-4)',
-            background: 'none',
-            border: 'none',
-            color: 'var(--muted)',
-            cursor: 'pointer',
-            padding: '4px'
-          }}
-        >
-          <X size={20} />
-        </button>
-
-        <div style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-3)', marginBottom: 'var(--space-4)' }}>
-          <div style={{
-            background: 'var(--evergreen-soft)',
-            padding: 'var(--space-2)',
-            borderRadius: 'var(--radius-control)',
-            color: 'var(--evergreen)',
-            display: 'flex'
-          }}>
-            <ShieldCheck size={24} />
-          </div>
-          <div>
-            <h2 style={{ margin: 0, fontSize: 'var(--text-xl)', fontFamily: 'var(--font-display)', fontWeight: 400 }}>
-              {modalMode === 'login' ? 'Sign in to FinSight' : 'Create an Account'}
-            </h2>
-            <p style={{ margin: 0, fontSize: 'var(--text-xs)', color: 'var(--muted)' }}>
-              {modalMode === 'login' ? 'Access your private Neo4j financial graph' : 'Isolate your commitments into your own private Aura graph'}
-            </p>
-          </div>
-        </div>
-
-        {error && (
-          <div style={{
-            background: 'var(--attention-wash)',
-            border: '1px solid var(--attention)',
-            borderRadius: 'var(--radius-control)',
-            padding: 'var(--space-2) var(--space-3)',
-            marginBottom: 'var(--space-4)',
-            fontSize: 'var(--text-sm)',
-            color: 'var(--attention)'
-          }}>
-            {error}
-          </div>
-        )}
-
-        <form onSubmit={handleSubmit} style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-3)' }}>
-          {modalMode === 'register' && (
+        <div className="auth-modal-header">
+          <div className="auth-modal-heading">
+            <div className="auth-modal-badge" aria-hidden="true">
+              <ShieldCheck size={20} strokeWidth={1.75} />
+            </div>
             <div>
-              <label style={{ display: 'block', fontSize: 'var(--text-xs)', fontWeight: 600, color: 'var(--ink)', marginBottom: 'var(--space-1)' }}>Full Name</label>
-              <div style={{ position: 'relative' }}>
-                <UserIcon size={16} style={{ position: 'absolute', left: '12px', top: '12px', color: 'var(--muted)' }} />
-                <input
-                  type="text"
-                  required
-                  placeholder="Satya Nadella"
-                  value={fullName}
-                  onChange={(e) => setFullName(e.target.value)}
-                  style={{
-                    width: '100%',
-                    padding: '8px 12px 8px 36px',
-                    background: 'var(--canvas)',
-                    border: '1px solid var(--rule-strong)',
-                    borderRadius: 'var(--radius-control)',
-                    color: 'var(--ink)',
-                    fontSize: 'var(--text-sm)',
-                    outline: 'none',
-                    boxSizing: 'border-box'
-                  }}
-                />
-              </div>
-            </div>
-          )}
-
-          <div>
-            <label style={{ display: 'block', fontSize: 'var(--text-xs)', fontWeight: 600, color: 'var(--ink)', marginBottom: 'var(--space-1)' }}>Email Address</label>
-            <div style={{ position: 'relative' }}>
-              <Mail size={16} style={{ position: 'absolute', left: '12px', top: '12px', color: 'var(--muted)' }} />
-              <input
-                type="email"
-                required
-                placeholder="analyst@finsight.io"
-                value={email}
-                onChange={(e) => setEmail(e.target.value)}
-                style={{
-                  width: '100%',
-                  padding: '8px 12px 8px 36px',
-                  background: 'var(--canvas)',
-                  border: '1px solid var(--rule-strong)',
-                  borderRadius: 'var(--radius-control)',
-                  color: 'var(--ink)',
-                  fontSize: 'var(--text-sm)',
-                  outline: 'none',
-                  boxSizing: 'border-box'
-                }}
-              />
-            </div>
-          </div>
-
-          <div>
-            <label style={{ display: 'block', fontSize: 'var(--text-xs)', fontWeight: 600, color: 'var(--ink)', marginBottom: 'var(--space-1)' }}>Password</label>
-            <div style={{ position: 'relative' }}>
-              <Lock size={16} style={{ position: 'absolute', left: '12px', top: '12px', color: 'var(--muted)' }} />
-              <input
-                type="password"
-                required
-                placeholder="••••••••••••"
-                value={password}
-                onChange={(e) => setPassword(e.target.value)}
-                style={{
-                  width: '100%',
-                  padding: '8px 12px 8px 36px',
-                  background: 'var(--canvas)',
-                  border: '1px solid var(--rule-strong)',
-                  borderRadius: 'var(--radius-control)',
-                  color: 'var(--ink)',
-                  fontSize: 'var(--text-sm)',
-                  outline: 'none',
-                  boxSizing: 'border-box'
-                }}
-              />
+              <h2 id={titleId} className="auth-modal-title">
+                {isRegister ? 'Create an Account' : 'Sign in to FinSight'}
+              </h2>
+              <p id={descId} className="auth-modal-subtitle">
+                {isRegister
+                  ? 'Isolate your commitments into your own private Aura graph'
+                  : 'Access your private Neo4j financial graph'}
+              </p>
             </div>
           </div>
 
           <button
-            type="submit"
-            disabled={loading}
-            style={{
-              marginTop: 'var(--space-2)',
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'center',
-              gap: 'var(--space-2)',
-              padding: '10px 16px',
-              background: 'var(--evergreen)',
-              border: '1px solid var(--evergreen)',
-              borderRadius: 'var(--radius-control)',
-              color: 'var(--paper)',
-              fontSize: 'var(--text-sm)',
-              fontWeight: 600,
-              cursor: loading ? 'not-allowed' : 'pointer',
-              transition: 'all 0.15s ease'
-            }}
+            type="button"
+            className="auth-modal-close"
+            aria-label="Close sign-in dialog"
+            onClick={handleClose}
           >
-            {loading ? 'Authenticating...' : modalMode === 'login' ? 'Sign In' : 'Create Account'}
-            {!loading && <ArrowRight size={16} />}
+            <X size={18} strokeWidth={1.75} aria-hidden="true" />
           </button>
-        </form>
+        </div>
 
-        <div style={{ marginTop: 'var(--space-4)', textAlign: 'center', fontSize: 'var(--text-xs)', color: 'var(--muted)' }}>
-          {modalMode === 'login' ? (
-            <>
-              Don't have an account?{' '}
-              <button
-                type="button"
-                onClick={() => { setError(null); setModalMode('register'); }}
-                style={{ background: 'none', border: 'none', color: 'var(--evergreen)', cursor: 'pointer', padding: 0, fontWeight: 600 }}
-              >
-                Sign up free
-              </button>
-            </>
-          ) : (
-            <>
-              Already registered?{' '}
-              <button
-                type="button"
-                onClick={() => { setError(null); setModalMode('login'); }}
-                style={{ background: 'none', border: 'none', color: 'var(--evergreen)', cursor: 'pointer', padding: 0, fontWeight: 600 }}
-              >
-                Sign in
-              </button>
-            </>
+        <div className="auth-modal-body">
+          <div className="auth-modal-tabs" role="tablist" aria-label="Account access mode">
+            <button
+              type="button"
+              role="tab"
+              aria-selected={!isRegister}
+              className="auth-modal-tab"
+              onClick={() => switchMode('login')}
+            >
+              Sign In
+            </button>
+            <button
+              type="button"
+              role="tab"
+              aria-selected={isRegister}
+              className="auth-modal-tab"
+              onClick={() => switchMode('register')}
+            >
+              Create Account
+            </button>
+          </div>
+
+          {error && (
+            <div
+              role="alert"
+              className={`status-banner auth-modal-banner ${
+                isValidationError ? 'status-banner--validation' : 'status-banner--error'
+              }`}
+            >
+              {error.message}
+            </div>
           )}
+
+          <form className="auth-form" onSubmit={handleSubmit} aria-busy={loading}>
+            {isRegister && (
+              <div className="auth-field">
+                <label htmlFor={fullNameId} className="auth-label">Full Name</label>
+                <div className="auth-input-wrap">
+                  <span className="auth-input-icon" aria-hidden="true">
+                    <UserIcon size={16} strokeWidth={1.75} />
+                  </span>
+                  <input
+                    ref={firstFieldRef}
+                    id={fullNameId}
+                    type="text"
+                    className="auth-input"
+                    autoComplete="name"
+                    required
+                    aria-invalid={isValidationError ? true : undefined}
+                    placeholder="Your full name"
+                    value={fullName}
+                    onChange={(event) => setFullName(event.target.value)}
+                  />
+                </div>
+              </div>
+            )}
+
+            <div className="auth-field">
+              <label htmlFor={emailId} className="auth-label">Email Address</label>
+              <div className="auth-input-wrap">
+                <span className="auth-input-icon" aria-hidden="true">
+                  <Mail size={16} strokeWidth={1.75} />
+                </span>
+                <input
+                  ref={emailFieldRef}
+                  id={emailId}
+                  type="email"
+                  inputMode="email"
+                  className="auth-input"
+                  autoComplete="email"
+                  required
+                  aria-invalid={isValidationError ? true : undefined}
+                  placeholder="name@example.com"
+                  value={email}
+                  onChange={(event) => setEmail(event.target.value)}
+                />
+              </div>
+            </div>
+
+            <div className="auth-field">
+              <label htmlFor={passwordId} className="auth-label">Password</label>
+              <div className="auth-input-wrap auth-password-wrap">
+                <span className="auth-input-icon" aria-hidden="true">
+                  <Lock size={16} strokeWidth={1.75} />
+                </span>
+                <input
+                  id={passwordId}
+                  type={showPassword ? 'text' : 'password'}
+                  className="auth-input"
+                  autoComplete={isRegister ? 'new-password' : 'current-password'}
+                  required
+                  aria-invalid={isValidationError ? true : undefined}
+                  placeholder="Enter your password"
+                  value={password}
+                  onChange={(event) => setPassword(event.target.value)}
+                />
+                <button
+                  type="button"
+                  className="auth-password-toggle"
+                  aria-label={showPassword ? 'Hide password' : 'Show password'}
+                  aria-pressed={showPassword}
+                  onClick={() => setShowPassword(current => !current)}
+                >
+                  {showPassword ? 'Hide' : 'Show'}
+                </button>
+              </div>
+            </div>
+
+            <span className="visually-hidden" aria-live="polite">
+              {loading ? (isRegister ? 'Creating account...' : 'Signing in...') : ''}
+            </span>
+
+            <button type="submit" className="auth-submit" disabled={loading}>
+              {loading && <span className="auth-spinner" aria-hidden="true" />}
+              <span>
+                {loading
+                  ? (isRegister ? 'Creating account...' : 'Signing in...')
+                  : (isRegister ? 'Create Account' : 'Sign In')}
+              </span>
+              {!loading && <ArrowRight size={16} strokeWidth={1.75} aria-hidden="true" />}
+            </button>
+          </form>
+        </div>
+
+        <div className="auth-modal-footer">
+          <p className="auth-scope-note">
+            Account sign-in uses FinSight&apos;s user auth service and is separate from browser-local
+            CSV preview and Hosted pilot operator credentials.
+          </p>
         </div>
       </div>
     </div>

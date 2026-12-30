@@ -136,6 +136,6 @@ jobs:
           curl -fsS http://127.0.0.1:8027/api/ready
           curl -fsS http://127.0.0.1:8027/ | grep -q '<div id="root">'
           curl -fsS http://127.0.0.1:8027/api/summary
-          test "$(curl -sS -o /dev/null -w '%{http_code}' -X POST http://127.0.0.1:8027/api/private-statement)" = 404
-          test "$(curl -sS -o /dev/null -w '%{http_code}' -X POST http://127.0.0.1:8027/api/local-statement)" = 404
+          test "$(curl -sS -o /dev/null -w '%{http_code}' -X POST http://127.0.0.1:8027/api/private-statement)" = 415
+          test "$(curl -sS -o /dev/null -w '%{http_code}' -X POST http://127.0.0.1:8027/api/local-statement)" = 403
           FINSIGHT_PLAYWRIGHT="$RUNNER_TEMP/finsight-browser/node_modules/playwright/index.mjs" node frontend/tests/deployment.browser.mjs

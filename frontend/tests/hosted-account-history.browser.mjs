@@ -28,7 +28,7 @@ try {
     await workspace.getByRole('button', { name: 'Save hosted copy' }).click()
     await workspace.getByRole('status').filter({ hasText: 'Hosted copy saved' }).waitFor()
   }
-  await page.goto(origin)
+  await page.goto(`${origin}/#/app/overview`)
   await openImport()
   await workspace.getByLabel('Hosted access credential').fill(credential)
   await workspace.getByRole('button', { name: 'Connect hosted workspace' }).click()

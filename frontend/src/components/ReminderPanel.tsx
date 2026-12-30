@@ -71,8 +71,13 @@ export function ReminderPanel({ entries, today, nameFor, formatAmount, reportedF
   }
 
   return (
-    <section aria-labelledby="reminder-heading">
-      <h3 id="reminder-heading">In-app reminders</h3>
+    <section className="fp-reminder-card" aria-labelledby="reminder-heading">
+      <div className="fp-reminder-head">
+        <h3 id="reminder-heading">In-app reminders</h3>
+        {preferences.enabled && (
+          <span className="badge-inferred tabular-nums">{due.length} due</span>
+        )}
+      </div>
       <p>See upcoming estimates when you open Forecast. Reminders exclude commitments you marked as revoked. Only your preferences are saved in this browser.</p>
       <fieldset className="forecast-options">
         <legend>Reminder preferences</legend>
@@ -93,13 +98,13 @@ export function ReminderPanel({ entries, today, nameFor, formatAmount, reportedF
       </fieldset>
       {saveError && <p role="status">Your browser could not save these reminder preferences.</p>}
       {preferences.enabled && (
-        due.length > 0 ? <ul aria-label="Upcoming reminders">
+        due.length > 0 ? <ul className="fp-reminder-list" aria-label="Upcoming reminders">
           {due.map(entry => <li key={String(entry.commitment.commitment_id) + entry.date}>{entry.date} · {nameFor(entry.commitment)}</li>)}
         </ul> : <p>No projected charges match these preferences.</p>
       )}
-      <details>
+      <details className="fp-export-details">
         <summary>Export calendar reminders</summary>
-        <p>Select estimates from the next 30 days. The download is created in this tab. Your calendar service may sync the details after you import it.</p>
+        <p><span className="badge-info">Redacted by default</span> Select estimates from the next 30 days. The download is created in this tab. Your calendar service may sync the details after you import it.</p>
         {eligible.length === 0 ? <p>No supported estimates are available to export.</p> : <>
           <fieldset className="forecast-options">
             <legend>Payments to export</legend>
@@ -119,7 +124,7 @@ export function ReminderPanel({ entries, today, nameFor, formatAmount, reportedF
             <label><input type="checkbox" checked={showAmount}
               onChange={event => setShowAmount(event.target.checked)} /> Include estimated amounts</label>
           </fieldset>
-          {preview.length > 0 && <ul aria-label="Calendar file preview">
+          {preview.length > 0 && <ul className="fp-export-preview" aria-label="Calendar file preview">
             {preview.map(event => <li key={event.key}>
               <time dateTime={event.date}>{event.date}</time> · {event.title} · {event.description}
             </li>)}

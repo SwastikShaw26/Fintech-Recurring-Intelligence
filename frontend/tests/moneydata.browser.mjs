@@ -24,7 +24,7 @@ try {
   page.setDefaultTimeout(15000)
   const transfers = []
   page.on('request', request => { if (request.method() === 'POST') transfers.push(new URL(request.url()).origin) })
-  await page.goto(origin)
+  await page.goto(`${origin}/#/app/overview`)
   await page.getByRole('button', { name: 'Import statement' }).click()
   await page.getByLabel('Statement CSV').setInputFiles({ name: 'moneydata-minimized.csv', mimeType: 'text/csv', buffer: data })
   await page.getByRole('region', { name: 'Statement preview' }).waitFor()

@@ -26,7 +26,7 @@ try {
     return (await response.json()).token
   }
 
-  await page.goto(origin)
+  await page.goto(`${origin}/#/app/overview`)
   await openImport()
   assert.equal(await page.getByLabel('Statement CSV').count(), 0)
   const firstSession = await connect(alice)

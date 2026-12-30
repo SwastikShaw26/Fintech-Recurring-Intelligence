@@ -9,6 +9,7 @@ import {
   saveStoredRevocationState,
   type RevocationState,
 } from './revocationStorage'
+import './RecurringDetail.css'
 
 gsap.registerPlugin(useGSAP)
 
@@ -43,7 +44,6 @@ export function RevocationTracker({
   const allComplete = completed === steps.length
   const reported = canReport && allComplete && state.status === 'marked_revoked'
   const status = reported ? 'marked_revoked' : completed ? 'in_progress' : 'not_started'
-  const progress = Math.round(completed / steps.length * 100)
 
   useGSAP(() => {
     if (!stampReport || !reported || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return
@@ -118,10 +118,12 @@ export function RevocationTracker({
             {reported ? 'Marked as revoked (user-reported)' : allComplete ? 'Checklist complete' : completed ? 'In progress' : 'Not started'}
           </span>
         </div>
-        <div className="tracker-progress-track" role="progressbar" aria-label="Checklist progress"
-          aria-valuenow={completed} aria-valuemin={0} aria-valuemax={steps.length}>
-          <div className="tracker-progress-fill" style={{ width: `${progress}%` }} />
-        </div>
+        <progress
+          className="tracker-progress-track"
+          aria-label="Checklist progress"
+          max={steps.length}
+          value={completed}
+        />
       </div>
 
       {reported && (

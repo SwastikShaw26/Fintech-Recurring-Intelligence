@@ -132,12 +132,14 @@ export function CommitmentBreakdown({ commitments, currency, nameFor, loading, e
                   : 'No dated rows loaded'}</dd></div>
                 <div><dt>Review signals</dt><dd>{scope.reviewSignals}</dd></div>
               </dl>
-              <p>Statement coverage is unverified. Annual totals are inferred from known costs for loaded commitments and shown separately by currency.</p>
-              {hasMerchant && <div className="layout-switch cost-group-switch" role="group" aria-label="Group recurring costs">
-                <button type="button" aria-pressed={view === 'cadence'} onClick={() => setGroupBy('cadence')}>Cadence</button>
-                <button type="button" aria-pressed={view === 'merchant'} onClick={() => setGroupBy('merchant')}>Merchant</button>
-              </div>}
-              <button className="secondary-button" type="button" onClick={exportSummary}>Download cost summary CSV</button>
+              <p className="cost-breakdown-caveat">Statement coverage is unverified. Annual totals are inferred from known costs for loaded commitments and shown separately by currency.</p>
+              <div className="cost-breakdown-toolbar">
+                {hasMerchant && <div className="layout-switch cost-group-switch" role="group" aria-label="Group recurring costs">
+                  <button type="button" aria-pressed={view === 'cadence'} onClick={() => setGroupBy('cadence')}>Cadence</button>
+                  <button type="button" aria-pressed={view === 'merchant'} onClick={() => setGroupBy('merchant')}>Merchant</button>
+                </div>}
+                <button className="secondary-button cost-export-btn" type="button" onClick={exportSummary}>Download cost summary CSV</button>
+              </div>
               {groups.map(group => {
                 const known = group.currency !== 'unspecified'
                 const number = new Intl.NumberFormat('en-IN', known

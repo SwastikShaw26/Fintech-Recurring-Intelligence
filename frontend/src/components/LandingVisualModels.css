@@ -1,0 +1,365 @@
+/* Bespoke light-theme visual models for Landing Page.
+   Strictly :root and --prism-* tokens from App.css (zero hardcoded palette hexes). */
+
+.lvm-stop-teal { stop-color: var(--prism-teal); }
+.lvm-stop-cobalt { stop-color: var(--prism-cobalt); }
+.lvm-stop-violet { stop-color: var(--prism-violet); }
+.lvm-stop-coral { stop-color: var(--prism-coral); }
+.lvm-stop-amber { stop-color: var(--prism-amber); }
+.lvm-stop-pearl { stop-color: var(--prism-pearl); }
+
+/* --- 1. Orchestration Cascade Model --- */
+.lvm-cascade {
+  display: grid;
+  gap: var(--space-4);
+  margin-top: var(--space-6);
+  padding: var(--space-6);
+  border: 1px solid var(--glass-edge-cool);
+  border-radius: var(--radius-xl);
+  background: var(--paper);
+  background: linear-gradient(135deg, var(--surface-glass-strong) 0%, var(--paper) 65%, var(--prism-pearl) 100%);
+  box-shadow: var(--shadow-md);
+}
+
+.lvm-cascade-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+}
+
+.lvm-cascade-tabs {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 3px;
+  padding: 4px;
+  border: 1px solid var(--rule-subtle);
+  border-radius: var(--radius-pill);
+  background: var(--inset);
+}
+
+.lvm-cascade-tab {
+  min-height: 32px;
+  padding: 0 var(--space-4);
+  border: 0;
+  border-radius: var(--radius-pill);
+  background: transparent;
+  color: var(--muted);
+  font-size: var(--text-xs);
+  font-weight: 600;
+  cursor: pointer;
+  transition: background var(--duration-fast) var(--ease-standard), color var(--duration-fast) var(--ease-standard), box-shadow var(--duration-fast) var(--ease-standard);
+}
+
+.lvm-cascade-tab[aria-selected='true'] {
+  background: var(--paper);
+  color: var(--brand);
+  box-shadow: var(--shadow-xs);
+}
+
+.lvm-quiet-tag {
+  padding: 3px 10px;
+  border: 1px solid var(--rule-subtle);
+  border-radius: var(--radius-pill);
+  background: var(--paper-subtle);
+  color: var(--quiet);
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-weight: 500;
+}
+
+.lvm-cascade-flow {
+  display: grid;
+  grid-template-columns: minmax(0, 1.25fr) auto minmax(0, 0.9fr) auto minmax(0, 1.15fr) auto minmax(0, 1fr);
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.lvm-stage-box {
+  display: grid;
+  gap: var(--space-1);
+  min-width: 0;
+  min-height: 78px;
+  align-content: center;
+  padding: var(--space-3) var(--space-4);
+  border: 1px solid var(--rule-subtle);
+  border-radius: var(--radius-md);
+  background: var(--paper);
+  box-shadow: var(--shadow-xs);
+}
+
+.lvm-stage-box--rule {
+  border-style: dashed;
+  border-color: var(--inferred-border);
+  background: var(--inferred-bg);
+}
+
+.lvm-stage-box--outcome {
+  border-color: var(--brand-border);
+  background: var(--brand-soft);
+  justify-items: start;
+}
+
+.lvm-stage-kicker {
+  color: var(--quiet);
+  font-family: var(--font-mono);
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.lvm-stage-code {
+  overflow-wrap: anywhere;
+  color: var(--ink);
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-weight: 600;
+}
+
+.lvm-stage-strong {
+  color: var(--ink);
+  font-size: var(--text-sm);
+  font-weight: 700;
+}
+
+.lvm-stage-text {
+  color: var(--ink-secondary);
+  font-size: var(--text-xs);
+  line-height: 1.35;
+}
+
+.lvm-connector {
+  width: 30px;
+  height: 18px;
+  flex: 0 0 30px;
+}
+
+.lvm-conn-line { stroke: var(--rule-strong); stroke-width: 1.75; }
+.lvm-conn-line.is-brand { stroke: var(--brand); }
+.lvm-conn-arrow { stroke: var(--rule-strong); stroke-width: 1.75; stroke-linecap: round; stroke-linejoin: round; }
+.lvm-conn-arrow.is-inferred { stroke: var(--inferred); }
+.lvm-conn-arrow.is-brand { stroke: var(--brand); }
+
+.lvm-cascade-note {
+  margin: 0;
+  color: var(--muted);
+  font-size: var(--text-xs);
+}
+
+/* --- 2. Ecosystem Hub-and-Spoke Diagram --- */
+.lvm-hub-card {
+  display: grid;
+  gap: var(--space-3);
+  margin-bottom: var(--space-6);
+  padding: var(--space-6);
+  border: 1px solid var(--glass-edge-cool);
+  border-radius: var(--radius-xl);
+  background: var(--paper);
+  background: radial-gradient(ellipse 68% 82% at 50% 50%, var(--prism-pearl) 0%, var(--paper) 72%);
+  box-shadow: var(--shadow-sm);
+}
+
+.lvm-hub-svg {
+  display: block;
+  width: 100%;
+  max-width: 920px;
+  height: auto;
+  margin: 0 auto;
+}
+
+.lvm-hub-halo { fill: var(--prism-teal); opacity: 0.08; }
+.lvm-hub-ring { fill: none; stroke: var(--inferred-border); stroke-width: 1.5; }
+
+.lvm-hub-path {
+  fill: none;
+  stroke: url(#lvm-hub-line-grad);
+  stroke-width: 1.8;
+  opacity: 0.48;
+  transition: opacity var(--duration-fast) var(--ease-standard), stroke-width var(--duration-fast) var(--ease-standard);
+}
+
+.lvm-hub-path.is-active {
+  opacity: 1;
+  stroke-width: 3;
+}
+
+.lvm-hub-node { cursor: pointer; outline: none; }
+
+.lvm-hub-pill {
+  fill: var(--paper);
+  stroke: var(--rule);
+  stroke-width: 1.25;
+  transition: stroke var(--duration-fast) var(--ease-standard), fill var(--duration-fast) var(--ease-standard);
+}
+
+.lvm-hub-node:hover .lvm-hub-pill,
+.lvm-hub-node:focus-visible .lvm-hub-pill,
+.lvm-hub-node.is-active .lvm-hub-pill {
+  fill: var(--brand-soft);
+  stroke: var(--brand);
+  stroke-width: 1.75;
+}
+
+.lvm-hub-dot.is-in { fill: var(--prism-cobalt); }
+.lvm-hub-dot.is-out { fill: var(--brand); }
+.lvm-hub-dot.is-inferred { fill: var(--inferred); }
+
+.lvm-hub-label {
+  fill: var(--ink);
+  font-family: var(--font-sans);
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.lvm-hub-core {
+  stroke: var(--brand-border);
+  stroke-width: 1.75;
+}
+
+.lvm-hub-core-title {
+  fill: var(--ink);
+  font-family: var(--font-sans);
+  font-size: 20px;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+}
+
+.lvm-hub-core-sub {
+  fill: var(--brand);
+  font-family: var(--font-mono);
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.lvm-hub-caption {
+  margin: 0 auto;
+  max-width: 64ch;
+  color: var(--muted);
+  font-size: var(--text-xs);
+  text-align: center;
+}
+
+/* --- 3. Module Mini Visual Thumbnails --- */
+.lvm-thumb {
+  width: 100%;
+  padding: var(--space-2);
+  margin-bottom: var(--space-1);
+  border: 1px solid var(--rule-subtle);
+  border-radius: var(--radius-md);
+  background: var(--paper-subtle);
+  background: linear-gradient(180deg, var(--paper) 0%, var(--inset) 100%);
+}
+
+.lvm-thumb-svg {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+.lvm-t-track { fill: none; stroke: var(--chart-track); stroke-width: 7; }
+.lvm-t-teal { fill: none; stroke: var(--prism-teal); stroke-width: 7; stroke-linecap: round; }
+.lvm-t-violet { fill: none; stroke: var(--prism-violet); stroke-width: 7; stroke-linecap: round; }
+.lvm-t-row { fill: var(--paper); stroke: var(--rule-subtle); stroke-width: 1; }
+.lvm-t-row-amber { fill: var(--attention-wash); stroke: var(--attention-border); stroke-width: 1; }
+.lvm-t-row-violet { fill: var(--inferred-bg); stroke: var(--inferred-border); stroke-width: 1; }
+.lvm-t-dropzone { fill: var(--paper); stroke: var(--brand-border); stroke-width: 1.5; }
+.lvm-t-rule { stroke: var(--rule); stroke-width: 1.25; }
+.lvm-t-line-teal { fill: none; stroke: var(--brand); stroke-width: 2.25; stroke-linecap: round; stroke-linejoin: round; }
+.lvm-t-line-violet { stroke: var(--inferred); stroke-width: 2.25; stroke-linecap: round; }
+.lvm-t-ring-est { fill: var(--paper); stroke: var(--inferred); stroke-width: 2; }
+.lvm-t-dot-teal { fill: var(--brand); }
+.lvm-t-dot-violet { fill: var(--inferred); }
+.lvm-t-dot-amber { fill: var(--attention); }
+.lvm-t-bar-strong { fill: var(--ink-secondary); opacity: 0.72; }
+.lvm-t-bar-soft { fill: var(--rule-strong); opacity: 0.45; }
+.lvm-t-bar-tint { fill: var(--brand-soft); }
+.lvm-t-bar-teal { fill: var(--prism-teal); opacity: 0.85; }
+.lvm-t-bar-violet { fill: var(--prism-violet); opacity: 0.78; }
+.lvm-t-bar-cobalt { fill: var(--prism-cobalt); opacity: 0.75; }
+.lvm-t-bar-amber { fill: var(--prism-amber); opacity: 0.85; }
+
+/* --- 4. Editorial Doc Cover Art --- */
+.lvm-doc-cover {
+  width: 100%;
+  overflow: hidden;
+  border: 1px solid var(--rule-subtle);
+  border-radius: var(--radius-md);
+  margin-bottom: var(--space-2);
+  background: var(--canvas);
+}
+
+.lvm-doc-cover--architecture {
+  background: linear-gradient(135deg, var(--brand-soft) 0%, var(--paper) 62%, var(--info-bg) 100%);
+}
+
+.lvm-doc-cover--privacy {
+  background: linear-gradient(135deg, var(--inferred-bg) 0%, var(--paper) 58%, var(--brand-soft) 100%);
+}
+
+.lvm-doc-cover--verification {
+  background: linear-gradient(135deg, var(--attention-wash) 0%, var(--paper) 58%, var(--info-bg) 100%);
+}
+
+.lvm-doc-svg { display: block; width: 100%; height: auto; }
+.lvm-doc-orb-teal { fill: var(--prism-teal); opacity: 0.2; }
+.lvm-doc-orb-cobalt { fill: var(--prism-cobalt); opacity: 0.18; }
+.lvm-doc-orb-violet { fill: var(--prism-violet); opacity: 0.16; }
+.lvm-doc-orb-amber { fill: var(--prism-amber); opacity: 0.22; }
+.lvm-doc-glass {
+  fill: var(--surface-glass-strong);
+  stroke: var(--hairline-glass);
+  stroke-width: 1.5;
+}
+.lvm-doc-line { stroke: var(--brand); stroke-width: 2; stroke-linecap: round; }
+.lvm-doc-line-circle { fill: var(--paper); stroke: var(--inferred); stroke-width: 2.25; }
+.lvm-doc-line-teal { fill: none; stroke: var(--brand); stroke-width: 2.5; stroke-linecap: round; stroke-linejoin: round; }
+
+/* --- 5. Closing Prismatic Ribbon Backdrop --- */
+.lvm-closing-ribbon {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  overflow: hidden;
+  border-radius: inherit;
+}
+
+.lvm-closing-svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  opacity: 0.85;
+}
+
+/* --- Responsive --- */
+@media (max-width: 960px) {
+  .lvm-cascade-flow {
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--space-2);
+  }
+  .lvm-connector {
+    transform: rotate(90deg);
+    justify-self: center;
+  }
+}
+
+@media (max-width: 640px) {
+  .lvm-cascade,
+  .lvm-hub-card {
+    padding: var(--space-4);
+  }
+  .lvm-hub-label { font-size: 15px; }
+}
+
+/* --- Reduced Motion --- */
+@media (prefers-reduced-motion: reduce) {
+  .lvm-cascade-tab,
+  .lvm-hub-path,
+  .lvm-hub-pill {
+    transition: none;
+  }
+}

@@ -1,0 +1,211 @@
+/* Contextual right rail for the 2-column Bento Overview.
+   Strictly :root tokens from App.css (zero hardcoded palette hexes). */
+
+.orr-stack {
+  display: grid;
+  gap: var(--space-4);
+  align-content: start;
+}
+
+.orr-card {
+  display: grid;
+  gap: var(--space-4);
+  padding: var(--card-pad);
+  border: 1px solid var(--rule-subtle);
+  border-radius: var(--radius-card);
+  background: var(--paper);
+  box-shadow: var(--shadow-xs);
+}
+
+.orr-card-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+}
+
+.orr-card-head h2 {
+  margin: 0;
+  color: var(--ink);
+  font-family: var(--font-display);
+  font-size: var(--text-base);
+  font-weight: 700;
+  letter-spacing: var(--tracking-tight);
+}
+
+.orr-chip {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 9px;
+  border: 1px solid var(--rule-subtle);
+  border-radius: var(--radius-pill);
+  background: var(--inset);
+  color: var(--muted);
+  font-size: 11px;
+  font-weight: 600;
+}
+
+.orr-chip--inferred {
+  border-color: var(--inferred-border);
+  background: var(--inferred-bg);
+  color: var(--inferred);
+}
+
+.orr-actions-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: var(--space-2);
+}
+
+.orr-actions-grid--3 {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+.orr-action-btn {
+  display: grid;
+  justify-items: center;
+  gap: 6px;
+  padding: var(--space-1);
+  border: 0;
+  border-radius: var(--radius-md);
+  background: transparent;
+  color: var(--ink-secondary);
+  font-size: var(--text-xs);
+  font-weight: 600;
+  cursor: pointer;
+  transition: color var(--duration-fast) var(--ease-standard);
+}
+
+.orr-circle-icon {
+  display: grid;
+  width: 44px;
+  height: 44px;
+  place-items: center;
+  border: 1px solid var(--rule-subtle);
+  border-radius: var(--radius-pill);
+  background: var(--inset);
+  color: var(--ink-secondary);
+  transition:
+    background var(--duration-fast) var(--ease-standard),
+    border-color var(--duration-fast) var(--ease-standard),
+    color var(--duration-fast) var(--ease-standard),
+    transform var(--duration-fast) var(--ease-standard);
+}
+
+.orr-action-btn:hover {
+  color: var(--brand);
+}
+
+.orr-action-btn:hover .orr-circle-icon {
+  border-color: var(--brand-border);
+  background: var(--brand-soft);
+  color: var(--brand);
+  transform: translateY(-1px);
+}
+
+.orr-snapshot {
+  display: grid;
+  gap: var(--space-2);
+  padding-top: var(--space-3);
+  margin: 0;
+  border-top: 1px solid var(--rule-subtle);
+}
+
+.orr-snapshot > div {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+  font-size: var(--text-xs);
+}
+
+.orr-snapshot dt {
+  color: var(--muted);
+}
+
+.orr-snapshot dd {
+  margin: 0;
+  color: var(--ink);
+  font-weight: 600;
+}
+
+.orr-meter {
+  display: grid;
+  gap: var(--space-2);
+}
+
+.orr-meter + .orr-meter {
+  padding-top: var(--space-3);
+  border-top: 1px solid var(--rule-subtle);
+}
+
+.orr-meter-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--space-2);
+  font-size: var(--text-xs);
+}
+
+.orr-meter-head span {
+  color: var(--ink-secondary);
+  font-weight: 600;
+}
+
+.orr-meter-head strong {
+  color: var(--ink);
+  font-weight: 700;
+}
+
+progress.orr-progress {
+  appearance: none;
+  display: block;
+  width: 100%;
+  height: 10px;
+  border: 0;
+  border-radius: var(--radius-pill);
+  background: var(--chart-track);
+  overflow: hidden;
+}
+
+progress.orr-progress::-webkit-progress-bar {
+  border-radius: var(--radius-pill);
+  background: var(--chart-track);
+}
+
+progress.orr-progress::-webkit-progress-value {
+  border-radius: var(--radius-pill);
+  background: var(--inferred);
+  transition: width var(--duration-base) var(--ease-standard);
+}
+
+progress.orr-progress::-moz-progress-bar {
+  border-radius: var(--radius-pill);
+  background: var(--inferred);
+}
+
+progress.orr-progress--brand::-webkit-progress-value {
+  background: var(--brand);
+}
+
+progress.orr-progress--brand::-moz-progress-bar {
+  background: var(--brand);
+}
+
+.orr-meter-note {
+  color: var(--muted);
+  font-size: 11px;
+  line-height: 1.4;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .orr-action-btn,
+  .orr-circle-icon,
+  progress.orr-progress::-webkit-progress-value {
+    transition: none;
+  }
+  .orr-action-btn:hover .orr-circle-icon {
+    transform: none;
+  }
+}
