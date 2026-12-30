@@ -90,7 +90,7 @@ def test_ingest_and_query_endpoint_roundtrip():
         assert evidence["commitment_id"] == commitment_id
         assert isinstance(evidence["supporting_transactions"], list)
         assert len(evidence["supporting_transactions"]) == 2
-        mock_evidence.assert_called_once_with(analysis_id, commitment_id)
+        mock_evidence.assert_called_once_with(analysis_id, commitment_id, user_id=None)
 
 
 def test_idempotent_ingest_endpoint_response():

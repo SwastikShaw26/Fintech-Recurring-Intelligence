@@ -12,7 +12,7 @@ try {
   page.setDefaultTimeout(5000)
   const errors = []
   page.on('pageerror', error => errors.push(error.message))
-  await page.goto(origin)
+  await page.goto(`${origin}/#/app/overview`)
   const navigation = page.getByRole('navigation', { name: 'Main navigation' })
   await page.getByText('Synthetic transaction data', { exact: true }).waitFor()
   await page.getByText('Observed recurring debits', { exact: true }).waitFor()

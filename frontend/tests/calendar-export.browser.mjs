@@ -18,7 +18,7 @@ try {
       ...example, commitment_id: 'stale-fixture', display_name: 'Stale Calendar Merchant', last_observed_date: '2025-10-20',
     }] },
   }))
-  await page.goto(origin)
+  await page.goto(`${origin}/#/app/overview`)
   await page.getByRole('button', { name: 'Forecast', exact: true }).click()
   await page.getByText('Export calendar reminders', { exact: true }).click()
   const chooser = page.getByRole('group', { name: 'Payments to export' })

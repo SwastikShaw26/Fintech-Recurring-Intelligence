@@ -11,6 +11,7 @@ try {
   const errors = []
   page.on('pageerror', error => errors.push(error.message))
   await page.goto(origin)
+  await page.getByRole('button', { name: 'Explore Synthetic Demo' }).first().click()
   await page.getByText('Synthetic transaction data', { exact: true }).waitFor()
   await page.getByRole('region', { name: 'Subscription timeline' }).locator('.milestone-event').first().waitFor()
   assert.equal(await page.getByRole('button', { name: 'Import statement', exact: true }).count(), 0)

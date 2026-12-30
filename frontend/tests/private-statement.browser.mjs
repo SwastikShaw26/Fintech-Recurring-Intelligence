@@ -15,7 +15,7 @@ try {
     if (request.method() === 'POST' && request.url().endsWith('/api/private-statement')) analysisRequests.push(request)
   })
   page.on('pageerror', error => errors.push(error.message))
-  await page.goto(origin)
+  await page.goto(`${origin}/#/app/overview`)
   const syntheticTimeline = page.getByRole('region', { name: 'Subscription timeline' })
   await syntheticTimeline.locator('.milestone-event').first().waitFor()
   await page.getByRole('button', { name: 'Forecast', exact: true }).click()
