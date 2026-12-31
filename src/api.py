@@ -12,7 +12,7 @@ from statistics import median
 from typing import Optional
 from uuid import UUID, uuid4
 
-from fastapi import FastAPI, HTTPException, Path as FastApiPath, Query, Request, Response
+from fastapi import FastAPI, Header, HTTPException, Path as FastApiPath, Query, Request, Response
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.staticfiles import StaticFiles
 from starlette.concurrency import run_in_threadpool
@@ -49,10 +49,30 @@ FRONTEND_DIST = Path(os.getenv("FINSIGHT_FRONTEND_DIST", str(ROOT / "frontend" /
 HOSTED_BODY_TIMEOUT_SECONDS = 15
 
 
+def clear_transient_graph_memory():
+    """Release in-process graph caches on application shutdown."""
+    from .neo4j_service import clear_analysis_cache
+    from .graph_routes import clear_classification_cache
+
+    clear_analysis_cache()
+    clear_classification_cache()
+
+
+def prune_transient_graph_memory() -> int:
+    """Drop expired in-process graph cache entries."""
+    from .neo4j_service import prune_analysis_cache
+    from .graph_routes import prune_classifications
+
+    return prune_analysis_cache() + prune_classifications()
+
+
 @asynccontextmanager
 async def lifespan(application):
     if os.getenv("FINSIGHT_DEPLOYMENT_MODE") != "hosted":
-        yield
+        try:
+            yield
+        finally:
+            clear_transient_graph_memory()
         return
     from src.hosted_api import load_hosted_runtime, run_retention
 
@@ -69,6 +89,7 @@ async def lifespan(application):
             await retention_task
         finally:
             await run_in_threadpool(runtime.store.engine.dispose)
+            clear_transient_graph_memory()
 
 
 app = FastAPI(
@@ -82,9 +103,12 @@ app.include_router(assistant_router)
 app.include_router(auth_router)
 
 @app.get("/api/summary/business")
-def business_summary_direct(analysis_id: Optional[str] = Query(None)):
+def business_summary_direct(
+    analysis_id: Optional[str] = Query(None),
+    authorization: Optional[str] = Header(None),
+):
     from .graph_routes import get_business_summary
-    return get_business_summary(analysis_id=analysis_id)
+    return get_business_summary(analysis_id=analysis_id, authorization=authorization)
 
 
 
@@ -116,12 +140,15 @@ class SecurityHeadersMiddleware(BaseHTTPMiddleware):
         response.headers["Strict-Transport-Security"] = "max-age=63072000; includeSubDomains"
         response.headers["Content-Security-Policy"] = (
             "default-src 'self'; "
-            "script-src 'self' 'unsafe-inline' 'unsafe-eval'; "
-            "style-src 'self' 'unsafe-inline'; "
+            "script-src 'self'; "
+            "style-src 'self'; "
             "img-src 'self' data:; "
             "connect-src 'self'; "
             "font-src 'self' data:; "
-            "frame-ancestors 'none'"
+            "frame-ancestors 'none'; "
+            "base-uri 'self'; "
+            "form-action 'self'; "
+            "object-src 'none'"
         )
         response.headers["Permissions-Policy"] = "geolocation=(), camera=(), microphone=()"
         response.headers["X-Content-Type-Options"] = "nosniff"

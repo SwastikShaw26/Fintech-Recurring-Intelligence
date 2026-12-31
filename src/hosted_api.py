@@ -114,6 +114,11 @@ async def run_retention(store, stop):
         except SQLAlchemyError:
             logger.warning("Hosted session cleanup failed; retrying on next interval")
         try:
+            from .api import prune_transient_graph_memory
+            await run_in_threadpool(prune_transient_graph_memory)
+        except Exception:
+            logger.warning("Transient graph cache cleanup failed; retrying on next interval")
+        try:
             await asyncio.wait_for(stop.wait(), timeout=RETENTION_INTERVAL_SECONDS)
         except TimeoutError:
             continue

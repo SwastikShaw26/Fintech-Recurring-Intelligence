@@ -90,6 +90,10 @@ erDiagram
     TEXT salt
     TEXT created_at
   }
+  finsight_revoked_tokens {
+    TEXT token_digest PK
+    BIGINT expires_at
+  }
   hosted_statements {
     UUID id PK
     UUID owner_id FK
@@ -305,9 +309,14 @@ sequenceDiagram
 
 ### User authentication workflow
 
-`src/auth.py` hashes passwords with PBKDF2-HMAC-SHA256 and stores users in
-`finsight_users` through SQLAlchemy. Hosted PostgreSQL is preferred; local
-SQLite is the startup fallback. Tokens are HMAC-SHA256 signed and expiring.
+`src/auth.py` hashes passwords with versioned PBKDF2-HMAC-SHA256 records
+(600,000 rounds by default; legacy 100,000-round hashes are still accepted and
+upgraded on successful login) and stores users in `finsight_users` through
+SQLAlchemy. Hosted PostgreSQL is preferred; local SQLite is the startup
+fallback. Tokens are HMAC-SHA256 signed, expire after 24 hours by default
+(`FINSIGHT_TOKEN_TTL_SECONDS`), and can be revoked server-side at sign-out via
+the `finsight_revoked_tokens` digest table. `src/auth_rate_limit.py` applies a
+bounded per-worker sliding-window limit to register and login requests.
 
 ```mermaid
 sequenceDiagram
@@ -456,8 +465,11 @@ for analysis and keep the detector evidence explainable.
 ### PBKDF2 over bcrypt
 
 PBKDF2-HMAC-SHA256 uses the Python standard library, a random salt, and an
-explicit work factor without adding a native password-hashing dependency. A
-future migration should use a versioned hash format and rehash policy.
+explicit work factor without adding a native password-hashing dependency. The
+stored format is versioned (`pbkdf2_sha256$<rounds>$<digest>`), so the work
+factor can be raised later: legacy bare digests are verified with their
+original 100,000 rounds and transparently rehashed on the next successful
+login.
 
 ## Failure Modes
 
@@ -468,7 +480,7 @@ future migration should use a versioned hash format and rehash policy.
 | Neo4j Aura | Missing URI, bad credentials, or query failure | Memory/demo evidence or 503 graph response | Restore `NEO4J_*` settings and re-ingest |
 | PostgreSQL | Hosted DB unavailable or schema missing | Hosted readiness/session operations fail; auth falls back to SQLite | Restore DB connectivity/schema and restart |
 | SQLite | Local data directory cannot be opened | Auth initialization is swallowed; local workspaces report unavailable | Set writable `FINSIGHT_DATA_DIR`/`FINSIGHT_LOCAL_DB` |
-| Auth token | Missing, expired, or invalid HMAC | 401/403 protected-route response | Log in again |
+| Auth token | Missing, expired, revoked, or invalid HMAC | 401/403 protected-route response | Log in again |
 | Sarvam AI | Missing key, timeout, or provider error | 503/consent rejection; local evidence remains | Configure `SARVAM_API_KEY` or use local assistant |
 | Hosted session | Expired or revoked session | Request rejected before snapshot access | Re-authenticate |
 | Render | Build or startup failure | Health check fails; deployment is not ready | Inspect build logs, variables, `/api/ready`, and Uvicorn entry point |

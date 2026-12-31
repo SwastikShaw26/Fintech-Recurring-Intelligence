@@ -1,0 +1,22 @@
+.evaluation-overview { margin-bottom: var(--space-6); border: 1px solid var(--rule); border-radius: var(--radius-panel); background: var(--paper); overflow: hidden; }
+.evaluation-overview-header { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); gap: 20px; align-items: end; padding: clamp(18px, 4vw, 42px); border-bottom: 1px solid var(--rule); }
+.evaluation-overview-header h2 { margin: 0; font: 400 clamp(1.7rem, 4vw, 2.8rem)/1.08 var(--font-display); letter-spacing: -.03em; }
+.evaluation-overview-header p { margin: 0; color: var(--muted); font-size: var(--text-sm); }
+.evaluation-kicker { margin-bottom: 10px; color: var(--evergreen); font-weight: 700; }
+.evaluation-comparison { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1px; background: var(--rule); }
+.evaluation-card { min-width: 0; padding: clamp(16px, 3vw, 28px); background: var(--paper); }
+.evaluation-card-kicker { margin: 0 0 6px; color: var(--evergreen); font-size: var(--text-xs); font-weight: 700; text-transform: uppercase; letter-spacing: .04em; }
+.evaluation-card h3 { margin: 0 0 8px; font: 400 1.5rem/1.15 var(--font-display); }
+.evaluation-card > p { margin: 0; color: var(--muted); font-size: var(--text-sm); line-height: 1.5; }
+.evaluation-card > p + p { margin-top: 10px; }
+.evaluation-stats { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 1px; margin: 16px 0; border: 1px solid var(--rule); background: var(--rule); }
+.evaluation-stats > div { min-width: 0; padding: 10px 12px; background: var(--inset); }
+.evaluation-stats dt { color: var(--muted); font-size: var(--text-xs); }
+.evaluation-stats dd { margin: 4px 0 0; color: var(--evergreen); font: 400 1.45rem/1 var(--font-display); font-variant-numeric: tabular-nums; }
+.evaluation-card .evaluation-card-note { margin-top: 10px; color: var(--quiet); font-size: var(--text-xs); }
+.evaluation-card [role='alert'] { color: var(--attention); }
+.evaluation-benchmark-note { margin: var(--space-6) 0 var(--space-2); }
+@media (max-width: 760px) {
+  .evaluation-overview-header, .evaluation-comparison { grid-template-columns: minmax(0, 1fr); }
+  .evaluation-stats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}

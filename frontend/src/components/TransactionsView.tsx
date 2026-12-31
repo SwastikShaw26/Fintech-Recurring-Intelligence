@@ -1,9 +1,9 @@
 import { useState } from 'react'
-import { CreditCard, RefreshCw, Search, ShieldCheck } from 'lucide-react'
+import { CreditCard, Download, RefreshCw, Search, ShieldCheck } from 'lucide-react'
+import { filterTransactions, transactionsCsv, type DirectionFilter } from './transactionsExport'
 import './TransactionsView.css'
 
 type AnyRecord = Record<string, unknown>
-type DirectionFilter = 'all' | 'debit' | 'credit'
 
 function pretty(value: unknown) {
   if (value === null || value === undefined || value === '') return 'Not recorded'
@@ -35,16 +35,10 @@ export function TransactionsView({
   const [directionFilter, setDirectionFilter] = useState<DirectionFilter>('all')
   const [flaggedOnly, setFlaggedOnly] = useState(false)
 
-  const filtered = transactions.filter((tx) => {
-    if (directionFilter !== 'all' && String(tx.direction ?? 'debit').toLowerCase() !== directionFilter) {
-      return false
-    }
-    if (flaggedOnly && !tx.review_required && !tx.refund_status) {
-      return false
-    }
-    if (!search.trim()) return true
-    const term = search.toLowerCase()
-    return Object.values(tx).some((value) => String(value ?? '').toLowerCase().includes(term))
+  const filtered = filterTransactions(transactions, {
+    search,
+    direction: directionFilter,
+    flaggedOnly,
   })
 
   const debitCount = filtered.filter(tx => String(tx.direction ?? 'debit').toLowerCase() === 'debit').length
@@ -56,6 +50,17 @@ export function TransactionsView({
     onSearchChange('')
     setDirectionFilter('all')
     setFlaggedOnly(false)
+  }
+
+  function exportTransactions() {
+    if (!filtered.length) return
+    const file = new Blob(['\ufeff', transactionsCsv(filtered)], { type: 'text/csv;charset=utf-8' })
+    const href = URL.createObjectURL(file)
+    const link = document.createElement('a')
+    link.href = href
+    link.download = 'finsight-transactions.csv'
+    link.click()
+    window.setTimeout(() => URL.revokeObjectURL(href), 1000)
   }
 
   return (
@@ -162,6 +167,17 @@ export function TransactionsView({
                 Clear filters
               </button>
             )}
+
+            <button
+              type="button"
+              className="secondary-button tx-export-btn"
+              onClick={exportTransactions}
+              disabled={!filtered.length || loading}
+              title={filtered.length ? 'Export visible transactions as CSV' : 'No visible transactions to export'}
+            >
+              <Download size={15} strokeWidth={1.75} aria-hidden="true" />
+              Export CSV
+            </button>
           </div>
         </div>
 

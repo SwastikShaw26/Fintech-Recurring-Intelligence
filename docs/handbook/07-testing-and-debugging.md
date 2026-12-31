@@ -56,6 +56,10 @@ $env:FINSIGHT_PLAYWRIGHT = Join-Path $browserTools 'node_modules/playwright/inde
 $env:FINSIGHT_SMOKE_ORIGIN = 'http://127.0.0.1:8000'
 node frontend/tests/private-statement.browser.mjs
 node frontend/tests/calendar-export.browser.mjs
+node frontend/tests/transactions-export.browser.mjs
+node frontend/tests/evaluation-clarity.browser.mjs
+node frontend/tests/auth-hardening.browser.mjs
+node frontend/tests/csp.browser.mjs
 ```
 
 Start the app in a separate terminal first. To exercise local saves, point both terminals at the same fresh absolute `FINSIGHT_LOCAL_DB` path outside the repository. The browser script uses the variable to decide whether to exercise saves, and the server uses it to open the database. The calendar smoke uses a deterministic synthetic fixture and checks the downloaded file.
@@ -64,6 +68,10 @@ Start the app in a separate terminal first. To exercise local saves, point both 
 | --- | --- |
 | `private-statement.browser.mjs` | Local preview, import, review, activity download, cash planning, and optional SQLite. |
 | `calendar-export.browser.mjs` | Selection, redaction, optional disclosure and the downloaded iCalendar file. |
+| `transactions-export.browser.mjs` | CSV export follows the visible search, direction and review filters, including empty results. |
+| `evaluation-clarity.browser.mjs` | The static 32-example benchmark stays separate from the live `/api/evaluation` regression check. |
+| `auth-hardening.browser.mjs` | Register, sign in, sanitized localStorage session, sign-out revocation and corrupt-storage recovery. |
+| `csp.browser.mjs` | Strict Content-Security-Policy header and violation-free rendering across all pages. |
 | `hosted-statement.browser.mjs` | HTTPS session lifecycle, mapped upload, owner switch, pagination, restore and delete. |
 | `hosted-account-history.browser.mjs` | Named saves, period comparison and atomic replacement. |
 | `moneydata.browser.mjs` | Workflow exercise on a locally supplied authorized dataset. |
@@ -81,6 +89,8 @@ The detector predicts whether each debit belongs to a recurring pattern. Ground 
 - A **false negative** is a recurring debit the detector missed.
 
 Precision divides true positives by predicted positives. Recall divides true positives by labeled positives. F1 is the harmonic mean of precision and recall. For the 32-debit challenge, 16 true positives and 4 false positives give precision `16 / 20 = 80%`. Seven false negatives give recall `16 / 23 ≈ 69.57%`. Together they give F1 about 74.42%.
+
+Do not compare the two evaluation datasets. The static challenge suite (`frontend/src/components/benchmark-results.json`, rendered on the Evaluation & Audit page) holds 32 labelled debit examples written to probe detector edge cases. The `/api/evaluation` endpoint separately scores the bundled synthetic workspace transaction set against its stored predictions — 56 evaluated debits in the current fixture. They measure different data; the page presents them side by side with that distinction stated.
 
 ```powershell
 .\.venv\Scripts\python.exe -m src.benchmark_holdout --compare-calendar

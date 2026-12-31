@@ -133,6 +133,13 @@
   color: var(--attention);
 }
 
+.tx-export-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 40px;
+}
+
 .tx-table-wrap {
   border: 1px solid var(--rule-subtle);
   border-radius: var(--radius-md);

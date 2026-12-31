@@ -32,6 +32,7 @@ export function AuthModal() {
   const fullNameId = useId()
   const emailId = useId()
   const passwordId = useId()
+  const passwordHintId = useId()
 
   const dialogRef = useRef<HTMLDivElement | null>(null)
   const triggerRef = useRef<HTMLElement | null>(null)
@@ -298,8 +299,11 @@ export function AuthModal() {
                   className="auth-input"
                   autoComplete={isRegister ? 'new-password' : 'current-password'}
                   required
+                  minLength={isRegister ? 10 : undefined}
+                  maxLength={128}
+                  aria-describedby={isRegister ? passwordHintId : undefined}
                   aria-invalid={isValidationError ? true : undefined}
-                  placeholder="Enter your password"
+                  placeholder={isRegister ? 'At least 10 characters' : 'Enter your password'}
                   value={password}
                   onChange={(event) => setPassword(event.target.value)}
                 />
@@ -313,6 +317,11 @@ export function AuthModal() {
                   {showPassword ? 'Hide' : 'Show'}
                 </button>
               </div>
+              {isRegister && (
+                <p id={passwordHintId} className="auth-field-hint">
+                  Use at least 10 characters and avoid common passwords.
+                </p>
+              )}
             </div>
 
             <span className="visually-hidden" aria-live="polite">

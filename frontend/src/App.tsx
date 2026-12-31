@@ -11,6 +11,7 @@ import {
   X,
 } from 'lucide-react'
 import { BenchmarkDashboard } from './components/BenchmarkDashboard'
+import { EvaluationOverview } from './components/EvaluationOverview'
 import { AppShell } from './components/AppShell'
 import { CommitmentList, LedgerKpis, ObservedEvidence } from './components/LedgerDashboard'
 import { commitmentCards, ledgerCurrency, ledgerKpis, linkedDebits } from './components/ledgerViewModel'
@@ -706,7 +707,13 @@ export default function App() {
             />
           )}
 
-          {page === 'Evaluation & Audit' && <><p className="stat-note">Static benchmark</p><BenchmarkDashboard /></>}
+          {page === 'Evaluation & Audit' && (
+            <>
+              <EvaluationOverview api={API} />
+              <p className="stat-note evaluation-benchmark-note">Static benchmark details · 32 labelled debit examples</p>
+              <BenchmarkDashboard />
+            </>
+          )}
           {page === 'Review' && <AlertCards {...alertProps} />}
           {page === 'Ask FinSight' && <LedgerAssistant key={statement?.analysis_id ?? 'demo'}
             alerts={alerts} transactions={transactions} commitments={commitments}

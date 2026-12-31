@@ -2,6 +2,8 @@ import logging
 import os
 from typing import Optional
 
+from .retention import BoundedTTLStore, env_positive_int
+
 try:
     from dotenv import load_dotenv
     load_dotenv()
@@ -15,7 +17,12 @@ except ImportError:
 
 logger = logging.getLogger("uvicorn.error")
 
-_in_memory_store: dict[str, dict] = {}
+# Bundled demo records are only used for this explicit analysis identifier.
+DEMO_ANALYSIS_IDS = frozenset({"demo"})
+ANALYSIS_TTL_SECONDS = env_positive_int("FINSIGHT_ANALYSIS_CACHE_TTL_SECONDS", 30 * 60)
+ANALYSIS_MAX_ENTRIES = env_positive_int("FINSIGHT_ANALYSIS_CACHE_MAX_ENTRIES", 16)
+
+_in_memory_store = BoundedTTLStore(ttl_seconds=ANALYSIS_TTL_SECONDS, max_entries=ANALYSIS_MAX_ENTRIES)
 _driver = None
 _driver_initialized = False
 
@@ -89,13 +96,15 @@ def ingest_analysis(analysis_id: str, result: dict, user_id: str = "guest") -> N
         if isinstance(tx, dict) and "transaction_id" in tx
     }
 
-    # Store in memory for instant graph lookup and resilient fallback
-    _in_memory_store[analysis_id] = {
+    # Store in memory for instant graph lookup and resilient fallback.
+    # Replacing an existing entry drops the previous copy and starts a fresh TTL.
+    _in_memory_store.set(analysis_id, {
         "transactions": raw_transactions,
         "commitments": commitments,
         "tx_lookup": tx_lookup,
         "user_id": user_id,
-    }
+        "source": "memory",
+    })
 
     # Format commitments with enriched merchant display name and transaction items
     enriched_commitments = []
@@ -212,19 +221,48 @@ def ingest_analysis(analysis_id: str, result: dict, user_id: str = "guest") -> N
         logger.warning("Neo4j ingest_analysis failed for %s: %s", analysis_id, exc)
 
 
-def _get_evidence_from_memory(analysis_id: str, commitment_id: str):
+def release_analysis(analysis_id: str) -> bool:
+    """Drop a transient analysis from the in-memory evidence cache."""
+    return _in_memory_store.delete(analysis_id)
+
+
+def clear_analysis_cache() -> None:
+    """Clear all transient analysis evidence held in process memory."""
+    _in_memory_store.clear()
+
+
+def prune_analysis_cache() -> int:
+    """Drop expired analysis evidence and return the number removed."""
+    return _in_memory_store.prune()
+
+
+def _get_evidence_from_memory(analysis_id: str, commitment_id: str, user_id: Optional[str] = None):
     stored = _in_memory_store.get(analysis_id)
-    if not stored:
-        # If in demo mode or analysis_id is demo/default/synthetic, fall back to bundled demo data
+    if not stored and analysis_id in DEMO_ANALYSIS_IDS:
+        # Synthetic demo evidence is available only for the explicit demo id.
         try:
             from .api import load_commitments, load_transactions
             txs = load_transactions()
             comms = load_commitments()
             tx_lookup = {t["transaction_id"]: t for t in txs if "transaction_id" in t}
-            stored = {"transactions": txs, "commitments": comms, "tx_lookup": tx_lookup}
-            _in_memory_store[analysis_id] = stored
+            stored = {
+                "transactions": txs,
+                "commitments": comms,
+                "tx_lookup": tx_lookup,
+                "user_id": "guest",
+                "source": "demo",
+            }
+            _in_memory_store.set(analysis_id, stored)
         except Exception:
             return None
+    if not stored:
+        # Unknown, expired, or evicted private analyses never fall back to demo data.
+        return None
+
+    stored_owner = stored.get("user_id") or "guest"
+    if stored.get("source") != "demo" and stored_owner != "guest" and stored_owner != (user_id or "guest"):
+        # A private analysis belongs to the user who ingested it.
+        return None
 
     matching_c = None
     for c in stored.get("commitments", []):
@@ -272,6 +310,7 @@ def _get_evidence_from_memory(analysis_id: str, commitment_id: str):
         "supporting_transactions": supporting_txs,
         "descriptors": sorted(descriptors),
         "graph_available": True,
+        "source": stored.get("source", "memory"),
         "error": None,
     }
 
@@ -351,13 +390,14 @@ def get_commitment_evidence(analysis_id: str, commitment_id: str, user_id: Optio
                     "supporting_transactions": supporting_transactions,
                     "descriptors": descriptors,
                     "graph_available": True,
+                    "source": "neo4j",
                     "error": None,
                 }
         except Exception as exc:
             logger.warning("Neo4j get_commitment_evidence failed: %s", exc)
 
     # In-memory graph resolution fallback
-    mem_result = _get_evidence_from_memory(analysis_id, commitment_id)
+    mem_result = _get_evidence_from_memory(analysis_id, commitment_id, user_id=user_id)
     if mem_result is not None:
         return mem_result
 
